@@ -8,6 +8,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { shapes } from './shapes.js';
 import { portrait } from './portrait2.js';
 import { buildStreet } from './street.js';
+import { PLACES, CHUNKS } from './exchange.js';
 import { moonPoints } from './moon.js';
 
 export const FACE_Y = 0.44;
@@ -232,22 +233,25 @@ export function createScene(canvas, { initialShape, reduced }) {
   const geo = new THREE.BufferGeometry();
   const aFrom = new THREE.BufferAttribute(from, 3).setUsage(THREE.DynamicDrawUsage);
   const aTo = new THREE.BufferAttribute(to, 3).setUsage(THREE.DynamicDrawUsage);
+  const tags = new Uint8Array(N), aTag = new THREE.BufferAttribute(tags, 1).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aTag', aTag);
   const aColFrom = new THREE.BufferAttribute(colFrom, 4, true).setUsage(THREE.DynamicDrawUsage), aColTo = new THREE.BufferAttribute(colTo, 4, true).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aColFrom', aColFrom); geo.setAttribute('aColTo', aColTo);
   geo.setAttribute('position', aFrom); geo.setAttribute('aTo', aTo); geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 4)); geo.setAttribute('aFace', new THREE.BufferAttribute(portraitPoints(N), 4));
   const moon = moonPoints(N);
   geo.setAttribute('aMoon', new THREE.BufferAttribute(moon.pos, 4)); geo.setAttribute('aMoonN', new THREE.BufferAttribute(moon.nor, 4));
-  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
+  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uFlow: { value: -1 }, uAllow: { value: 0 }, uPack: { value: 1 }, uVerdict: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
   const DELAY = 0.45;
   const sculpture = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: pu,
     vertexShader: `
-    attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN,aColFrom,aColTo; varying vec4 vCol;
+    attribute float aTag; uniform float uFlow,uAllow,uPack,uVerdict; attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN,aColFrom,aColTo; varying vec4 vCol;
     uniform float uFace,uFill,uShow,uPort,uSway,uMoonSpin,uDot; uniform vec4 uPx,uPortPx; uniform vec3 uCamP,uCamR,uCamU,uCamF;
     varying float vF,vP,vV,vFill; varying vec2 vQ; varying float vLit,vAlb;
     uniform float uTime,uScale,uMorph,uSpin,uTilt,uPush,uSize,uGrow,uBurst,uFog,uLens,uClear,uSeen[5]; uniform vec4 uBox[5]; uniform vec3 uMouse,uCenter,uBurstAt;
     varying vec3 vL; varying float vHot,vR;
     ${NOISE}
+    const vec3 PRV=vec3(${PLACES.provider.map((v) => v.toFixed(3)).join()}),CON=vec3(${PLACES.consumer.map((v) => v.toFixed(3)).join()}),EXC=vec3(${PLACES.exchange.map((v) => v.toFixed(3)).join()});
+    float seg(float a,float b){float k=clamp((uFlow-a)/(b-a),0.,1.);return k*k*(3.-2.*k);}
     void main(){
       float t=clamp((uMorph-aRand.x*${DELAY})/${1 - DELAY},0.,1.); t=t*t*(3.-2.*t);
       vec3 p=mix(position,aTo,t);
@@ -259,6 +263,25 @@ export function createScene(canvas, { initialShape, reduced }) {
       p+=normalize(p+1e-4)*(vn(p*1.6+uTime*.25)-.5)*.07*(1.-.75*vCol.a);
       p+=(aRand.yzw-.5)*.025*(1.-.6*vCol.a);
       p+=step(.972+.02*vCol.a,aRand.w)*(aRand.xyz-.5)*(.7+.4*sin(uTime*.5+aRand.y*20.));
+      if(aTag>.5){
+        vec3 at=p,bs=PRV,vt=p; float sz=uPack;
+        if(aTag<1.5){
+          bs=CON; at=mix(CON+vec3(0.,.95,0.),EXC+vec3(0.,0.,.28),seg(.1,1.));
+          if(uAllow>.5){at=mix(at,CON+vec3(-.2,.2,.5),seg(1.6,2.3));at=mix(at,PRV,seg(2.4,3.1));at.y+=sin(seg(2.4,3.1)*3.14159)*.35;sz*=1.-seg(2.9,3.1);}
+          else at=mix(at,CON+vec3(0.,.95,0.),seg(1.6,2.4));
+          if(uFlow<0.)at=CON+vec3(0.,.95,0.);
+          vCol.rgb=mix(vCol.rgb,mix(vec3(.75,.05,.03),vec3(.08,.7,.22),uAllow),seg(1.35,1.6));
+        }else if(aTag<11.5){
+          float i=aTag-2.,s=3.1+i*1.1,k=seg(s,s+.62); vec3 slot=CON+vec3(0.,-.46+i*.29,0.);
+          at=mix(PRV,slot,k); at.y+=sin(k*3.14159)*.42; sz*=uAllow*smoothstep(0.,.14,k)*mix(.72,1.,k);
+        }else if(aTag<30.){
+          float i=aTag-12.,s=3.1+i*1.1+.62,k=seg(s,s+.46);
+          at=mix(CON+vec3(-.4,-.2,.5),PRV+vec3(.4,-.2,.5),k); at.y-=sin(k*3.14159)*.3; sz*=uAllow*smoothstep(0.,.1,k)*(1.-smoothstep(.86,1.,k));
+        }else{
+          vCol.rgb=mix(vCol.rgb,uVerdict>0.?vec3(.06,.75,.22):vec3(.85,.05,.03),abs(uVerdict)); sz=-1.;
+        }
+        if(sz>-.5){vt=at+(p-bs)*sz; p=mix(p,vt,smoothstep(.75,1.,t));}
+      }
       vec3 L=p;
       float c=cos(uSpin),s=sin(uSpin); p.xz=mat2(c,-s,s,c)*p.xz;
       c=cos(uTilt);s=sin(uTilt); p.yz=mat2(c,s,-s,c)*p.yz;
@@ -365,6 +388,8 @@ export function createScene(canvas, { initialShape, reduced }) {
         let t = clamp((m - rand[i*4] * DELAY) / (1 - DELAY), 0, 1); t = t * t * (3 - 2 * t);
         for (let k = 0; k < 4; k++) colFrom[i*4+k] = lerp(colFrom[i*4+3] || k === 3 ? colFrom[i*4+k] : colTo[i*4+k], colTo[i*4+3] || k === 3 ? colTo[i*4+k] : colFrom[i*4+k], t);
       }
+      if (custom[key]?.tag) tags.set(custom[key].tag); else tags.fill(0);
+      aTag.needsUpdate = true;
       colTo.set(tint(key)); aColFrom.needsUpdate = aColTo.needsUpdate = true; colored = true;
     }
     to.set(cloud(key)); aFrom.needsUpdate = aTo.needsUpdate = true;
@@ -388,7 +413,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   grade.uniforms.uTime = u.uTime;
   composer.addPass(grade);
 
-  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, lean: 0, leanTarget: 0, fog: false, scan: false, sx: 0, sy: 0 };
+  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, lean: 0, leanTarget: 0, flow: -1, asked: null, phase: -1, flowing: false, fog: false, scan: false, sx: 0, sy: 0 };
   let street = null;
   const seen = pu.uSeen.value, corner = new THREE.Vector3(), rects = Array.from({ length: 5 }, () => ({ x: 0, y: 0, w: 0, h: 0, seen: 0 }));
   function measure() {
@@ -456,7 +481,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     if (st.grab) { st.vel = damp(st.vel, 0, 9, dt); st.pitchVel = damp(st.pitchVel, 0, 9, dt); }
     else {
       st.vel = damp(st.vel, 0, 1.5, dt); st.pitchVel = damp(st.pitchVel, 0, 4, dt);
-      if (st.studioTarget && Math.abs(st.vel) < 0.6) { st.spin += dt * st.vel; st.spin = damp(st.spin, Math.round(st.spin / (Math.PI * 2)) * Math.PI * 2 + (reduced ? 0 : Math.sin(clock.t * 0.55) * (st.fog ? 0.16 : 0.4)), 2.2, dt); }
+      if (st.studioTarget && Math.abs(st.vel) < 0.6) { st.spin += dt * st.vel; st.spin = damp(st.spin, Math.round(st.spin / (Math.PI * 2)) * Math.PI * 2 + (reduced ? 0 : Math.sin(clock.t * 0.55) * (st.fog || st.calm ? 0.16 : 0.4)), 2.2, dt); }
       else st.spin += dt * ((reduced ? 0.03 : 0.16) + st.kick * 2.2 + st.vel);
       st.pitch = damp(clamp(st.pitch + st.pitchVel * dt, -1.2, 1.2), 0, 1.1, dt);
     }
@@ -495,6 +520,18 @@ export function createScene(canvas, { initialShape, reduced }) {
 
     pu.uFog.value = damp(pu.uFog.value, st.fog ? 1 : 0, st.fog ? 2 : 4, dt);
     pu.uLens.value = damp(pu.uLens.value, st.fog && st.scan ? 0.85 : 0, 7, dt);
+    if (st.asked !== null) {
+      pu.uPack.value = damp(pu.uPack.value, 0, 14, dt);
+      if (pu.uPack.value < 0.03 || st.flow < 0) { pu.uAllow.value = st.asked ? 1 : 0; st.asked = null; st.flow = 0; st.phase = -1; st.flowing = true; }
+    } else pu.uPack.value = damp(pu.uPack.value, 1, 12, dt);
+    if (st.flowing) {
+      st.flow += dt * (reduced ? 4 : 1);
+      const ok = pu.uAllow.value > 0.5, last = 3.1 + CHUNKS * 1.1, f = st.flow, phase = f < 0.95 ? 0 : f < 1.5 ? 1 : !ok ? 2 : f < 2.4 ? 2 : f < 3.1 ? 3 : Math.min(3 + CHUNKS, 4 + Math.floor((f - 3.1) / 1.1)) + (f >= last ? 1 : 0);
+      if (phase !== st.phase) { st.phase = phase; api.onFlow?.(phase, ok); }
+      if (f > (ok ? last + 0.4 : 2.6)) st.flowing = false;
+    }
+    pu.uFlow.value = st.flow;
+    pu.uVerdict.value = damp(pu.uVerdict.value, st.flow > 1.4 && st.asked === null ? (pu.uAllow.value > 0.5 ? 1 : -1) : 0, 8, dt);
     if (st.fog) {
       measure();
       let sum = 0;
@@ -518,6 +555,14 @@ export function createScene(canvas, { initialShape, reduced }) {
     enter: (instant) => { st.entered = true; if (instant) { pu.uFace.value = 0; st.reveal = 0.5; } },
     setProject: (key) => { setShape(key); st.kick = 1; },
     setCustom: (key, make) => { custom[key] = make(N); setShape(key); },
+    onFlow: null,
+    resetFlow: () => { st.flow = -1; st.asked = null; st.flowing = false; st.phase = -1; pu.uPack.value = 1; pu.uVerdict.value = 0; },
+    request: (ok) => { st.asked = ok; st.flowing = false; },
+    spots: () => ['provider', 'exchange', 'consumer'].map((k, i) => {
+      const [x, y, z] = PLACES[k], c = Math.cos(st.spin), s = Math.sin(st.spin), ct = Math.cos(pu.uTilt.value), sn = Math.sin(pu.uTilt.value), yy = y + (i === 1 ? 0.78 : -0.92), rx = c * x + s * z, rz = -s * x + c * z;
+      corner.set(rx, ct * yy - sn * rz, sn * yy + ct * rz).multiplyScalar(pu.uGrow.value).add(CENTER).project(camera);
+      return { x: (corner.x * .5 + .5) * W, y: (-corner.y * .5 + .5) * H };
+    }),
     onSeen: null,
     setFog: (on) => {
       st.fog = on; st.scan = false;
@@ -529,7 +574,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     scan: (x, y, on) => { st.scan = on; st.sx = x; st.sy = y; },
     reveal: (i) => { if (seen[i] < 1) { seen[i] = 1; api.onSeen?.(i); } },
     boxes: () => rects,
-    setStudio: (on, lean = 0) => { st.studioTarget = on ? 1 : 0; st.leanTarget = on ? lean : 0; },
+    setStudio: (on, lean = 0, calm = false) => { st.calm = calm; st.studioTarget = on ? 1 : 0; st.leanTarget = on ? lean : 0; },
     setAbout: (on) => { st.aboutTarget = on ? 1 : 0; },
     setPointer: (x, y, active) => { st.mx = (x / W) * 2 - 1; st.my = (y / H) * 2 - 1; st.pointer = active; },
     touches: (x, y) => {

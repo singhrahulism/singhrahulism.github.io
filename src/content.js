@@ -33,7 +33,7 @@ export const projects = [
   { title: 'Neary', type: 'Mobile app', year: '2026', shape: 'pin', color: '#4ade50', role: 'Founding Engineer', stack: ['React Native', 'TypeScript'],
     summary: 'A cross-platform mobile app, live on Google Play. I own its architecture, development and technical direction, and improved performance by 40% while cutting bugs by 35%.',
     url: 'https://play.google.com/store/apps/details?id=com.nearyindia.app&hl=en_IN' },
-  { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', color: '#4cc9f0', role: '', stack: ['RAG', 'Vector search'],
+  { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', demo: 'exchange', color: '#4cc9f0', role: '', stack: ['RAG', 'Vector search'],
     summary: 'A decentralized data exchange platform with secure login, proposal negotiation and agreements. I added chat for each proposal and tried out RAG with vector search to help match proposals.', url: '' },
   { title: 'Object Detection', type: 'Computer vision', year: '', shape: 'hourglass', demo: 'fog', color: '#ffd23f', role: '', stack: ['PyTorch', 'Deformable DETR', 'Grounding DINO'],
     summary: 'Fine-tuned Deformable DETR on Foggy Cityscapes, starting from a 17.6% mAP baseline. Full fine-tuning cut training loss by 17% over 25 epochs, beating encoder-only and decoder-only tuning.', url: '' },

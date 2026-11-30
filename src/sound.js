@@ -105,6 +105,7 @@ export function createSound() {
       [2, 3, 4, 5].forEach((m, k) => tone(f * m, 0.028 - k * 0.004, 1.1, 0.03 + k * 0.06));
     },
     gather(i) { if (!live()) return; whoosh(0.07, 280, 1500, 1.1); tone(NOTES[i % NOTES.length], 0.06, 1.6, 0.55); },
+    no() { if (!live()) return; tone(155.6, 0.09, 0.7); tone(146.8, 0.09, 0.9, 0.12); },
     tick(k) { if (live()) tone(NOTES[k % NOTES.length] * 2, 0.035, 0.5); },
     move(i) { if (!live()) return; whoosh(0.07, 260, 1300, 0.9); tone(NOTES[i % NOTES.length], 0.07, 1.8, 0.08); tone(NOTES[i % NOTES.length] * 1.5, 0.03, 1.6, 0.16); },
   };

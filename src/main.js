@@ -6,6 +6,7 @@ import { createScene, faceHeight } from './scene.js';
 import { createSound } from './sound.js';
 import { objects } from './street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, rate, buildSlabs } from './clicks.js';
+import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './exchange.js';
 import { choices, firstAvatar, shuffleAvatar, avatarCode, installLine, buildAvatar } from './avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,6 +73,17 @@ $('#app').innerHTML = `
       </div>
       <footer><button class="box" data-studio="mix">Shuffle</button><button class="box" data-studio="best">Best spot</button></footer>
     </section>
+    <section class="studio trade" data-demo="exchange" aria-label="Data request" inert>
+      <header><h2>Ask for data</h2><button class="box" data-studio="close">Done</button></header>
+      <p class="sum">Analytics wants staff data from HR. The exchange checks every request against what they agreed.</p>
+      <p class="deal"><span class="dim">[ Agreement ]</span> Analytics may use ${clauses.map(([k, t]) => `<b data-clause="${k}">${t}</b>`).join(', ')}.</p>
+      <div class="rows">${asks.map((a) => `<div class="row" role="group" aria-label="${a.label}"><span class="dim">${a.label}</span><div>${a.values.map((v, i) => `<button class="chip" data-ask="${a.key}" data-val="${i}">${v}</button>`).join('')}</div></div>`).join('')}
+        <p class="verdict" aria-live="polite"><b></b><span></span></p>
+        <p class="note dim">A simplified illustration. The exchange only checks requests: the data itself goes straight from HR to Analytics.</p>
+      </div>
+      <footer><button class="box go" data-studio="ask">Send request</button></footer>
+    </section>
+    <div class="spots" aria-hidden="true"><span>HR</span><span>Exchange</span><span>Analytics</span></div>
     <div class="dets" aria-hidden="true">${objects.map((o) => `<div class="det"><i></i><b>${o}</b></div>`).join('')}</div>
   </main>
 
@@ -154,7 +166,7 @@ function paint() {
   setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
-  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ fog: 'Clear the fog', clicks: 'Place an ad' }[p.demo] || 'Make your own'}`;
+  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ fog: 'Clear the fog', clicks: 'Place an ad', exchange: 'Ask for data' }[p.demo] || 'Make your own'}`;
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
 function navigate(v, i, mode) {
@@ -191,11 +203,12 @@ function setStudio(on, leaving = false) {
   const was = studio; studio = on ? projects[index].demo : null;
   document.body.classList.toggle('in-studio', on); document.body.classList.toggle('in-fog', studio === 'fog');
   $$('.studio').forEach((s) => { const open = s.dataset.demo === studio; s.classList.toggle('open', open); s.inert = !open; });
-  label.inert = on; scene?.setStudio(on, studio === 'clicks' ? 0.28 : 0);
+  label.inert = on; scene?.setStudio(on, { clicks: 0.28, exchange: 0.14 }[studio] || 0, studio === 'exchange');
+  document.body.classList.toggle('in-trade', studio === 'exchange'); if (was === 'exchange') scene.resetFlow();
   if (was === 'fog') scene.setFog(false);
-  if (was === 'fog' || was === 'clicks') { if (!leaving) scene.setProject(projects[index].shape); }
+  if (['fog', 'clicks', 'exchange'].includes(was)) { if (!leaving) scene.setProject(projects[index].shape); }
   if (on) {
-    if (studio === 'fog') { scene.setFog(true); paintFog(); } else if (studio === 'clicks') paintAd(); else paintAvatar();
+    if (studio === 'fog') { scene.setFog(true); paintFog(); } else if (studio === 'clicks') paintAd(); else if (studio === 'exchange') { scene.resetFlow(); paintAsk(true); scene.setCustom('exchange', buildExchange); } else paintAvatar();
     sound.move(index); $('.studio.open [data-studio="close"]').focus({ preventScroll: true });
   } else if (!leaving) $('.make').focus({ preventScroll: true });
 }
@@ -213,6 +226,30 @@ function paintAd() {
   };
   run(performance.now());
   scene?.setCustom('clicks', (n) => buildSlabs(n, ad));
+}
+let ask = { ...firstAsk };
+function paintAsk(clear) {
+  $$('[data-ask]').forEach((b) => b.setAttribute('aria-pressed', ask[b.dataset.ask] === +b.dataset.val));
+  if (clear) { $$('[data-clause]').forEach((c) => (c.className = '')); say('', ''); }
+}
+function say(head, text, kind = '') { const v = $('.verdict'); v.className = `verdict ${kind}`; v.firstChild.textContent = head; v.lastChild.textContent = text; }
+let sent = [];
+function onFlow(phase, ok) {
+  if (studio !== 'exchange') return;
+  if (phase === 0) { say('Sending', 'The request goes to the exchange first.'); sound.tick(0); }
+  else if (phase === 1) { say('Checking', 'Comparing it with the agreement.'); sound.tick(1); }
+  else if (phase === 2) {
+    $$('[data-clause]').forEach((c) => (c.className = sent.some((b) => b.key === c.dataset.clause) ? 'bad' : 'good'));
+    if (ok) { say('Allowed', 'It matches every clause. The exchange signs a token.', 'yes'); sound.tick(3); }
+    else { say('Denied', `${sent.map((b) => b.why).join('. ')}.`, 'no'); sound.no(); }
+  }
+  else if (phase === 3) { say('Allowed', 'Analytics shows the token to HR.', 'yes'); sound.tick(2); }
+  else if (phase <= 3 + CHUNKS) { say('Sending data', `Part ${phase - 3} of ${CHUNKS}. Each part needs a signed receipt before the next.`, 'yes'); sound.tick(phase % 5); }
+  else { say('Delivered', `${CHUNKS} parts, ${CHUNKS} signed receipts. HR can prove what was shared.`, 'yes'); sound.gather(index); }
+}
+function drawSpots() {
+  if (studio !== 'exchange') return;
+  const s = scene.spots(); $$('.spots span').forEach((el, i) => (el.style.transform = `translate(${s[i].x}px, ${s[i].y}px) translate(-50%, -50%)`));
 }
 const found = new Set();
 function paintFog(reset = true) {
@@ -263,6 +300,8 @@ document.addEventListener('click', async (e) => {
   if (d.studio === 'shuffle') { avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
   if (d.studio === 'refog') { scene.refog(); sound.gather(index); return paintFog(); }
   if (d.studio === 'mix' || d.studio === 'best') { ad = d.studio === 'mix' ? shuffleAd() : { ...bestAd }; sound.gather(index); return paintAd(); }
+  if (d.studio === 'ask') { sent = broken(ask); paintAsk(true); $('.verdict').scrollIntoView({ block: 'nearest' }); return scene.request(!sent.length); }
+  if (d.ask) { if (ask[d.ask] !== +d.val) { ask = { ...ask, [d.ask]: +d.val }; sound.tick(+d.val); paintAsk(false); } return; }
   if (d.ad) { if (ad[d.ad] !== +d.val) { ad = { ...ad, [d.ad]: +d.val }; sound.tick(+d.val); paintAd(); } return; }
   if (d.find) return scene.reveal(+d.find);
   if (d.opt) {
@@ -389,5 +428,5 @@ addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip,
 addEventListener('keyup', () => (held = false));
 $('.hold')?.addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
 
-if (scene) { scene.onSeen = (i) => { found.add(i); paintFog(false); sound.tick(i); if (found.size === objects.length) sound.gather(index); };
-  scene.onFrame = () => { drawLeader(); drawBoxes(); sound.spin(scene.speed()); }; scene.start(); }
+if (scene) { scene.onFlow = onFlow; scene.onSeen = (i) => { found.add(i); paintFog(false); sound.tick(i); if (found.size === objects.length) sound.gather(index); };
+  scene.onFrame = () => { drawLeader(); drawBoxes(); drawSpots(); sound.spin(scene.speed()); }; scene.start(); }
