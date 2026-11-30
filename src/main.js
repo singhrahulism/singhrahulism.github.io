@@ -16,7 +16,7 @@ $('#app').innerHTML = `
       <button data-view="work">Work</button><button data-view="about">About</button></nav>
     <div class="index"><span class="dim">[ Index ]</span><ol>
       ${projects.map((p, i) => `<li><button data-go="${i}">${esc(p.title)}</button></li>`).join('')}</ol></div>
-    <p class="tag">${esc(site.name)}<br><span class="dim">${esc(site.tagline)}</span></p>
+    <p class="tag">${esc(site.name)}${site.tagline ? `<br><span class="dim">${esc(site.tagline)}</span>` : ''}</p>
     <button class="box" data-view="about">Get in touch →</button>
   </header>
 
@@ -40,6 +40,7 @@ $('#app').innerHTML = `
     <div class="screen">
       ${site.status ? `<p class="status"><b></b>${esc(site.status)}</p>` : ''}
       <h2>${esc(site.headline)}</h2>
+      ${site.subtitle ? `<p class="lede">${esc(site.subtitle)}</p>` : ''}
       <div class="contacts">
         <div><span class="dim">[ Email ]</span><button class="big" data-copy>${esc(site.email)}</button><small data-copied aria-live="polite">Click to copy</small></div>
         ${site.socials.map((x) => `<div><span class="dim">[ ${esc(x.label)} ]</span><a class="big" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.handle)}</a><small>Open profile ↗</small></div>`).join('')}
@@ -52,6 +53,8 @@ $('#app').innerHTML = `
       <dl>${site.lists.map((l) => `<dt>${esc(l.label)}:</dt><dd>${l.items.map((x) => `<span>${esc(x)}</span>`).join('')}</dd>`).join('')}</dl>
     </div>
   </section>
+
+  <button class="scroll-hint" data-more>Scroll down <i aria-hidden="true">↓</i></button>
 
   <footer class="bottom"><span data-xy>X 0.500 · Y 0.500</span><span><time></time> <span class="dim">${esc(site.place)}</span></span></footer>
 </div>
@@ -144,6 +147,7 @@ document.addEventListener('click', async (e) => {
   if (d.view) setView(d.view);
   else if (d.go) go(+d.go);
   else if (d.step) go(index + +d.step);
+  else if ('more' in d) about.scrollTo({ top: about.clientHeight * 0.85, behavior: reduced ? 'auto' : 'smooth' });
   else if ('open' in d) openPanel();
   else if ('close' in d) panel.close();
   else if ('copy' in d) {
@@ -153,7 +157,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-about.addEventListener('scroll', () => document.body.style.setProperty('--read', Math.min(1, about.scrollTop / (innerHeight * 0.6)).toFixed(2)), { passive: true });
+about.addEventListener('scroll', () => { document.body.classList.toggle('has-read', about.scrollTop > 24); document.body.style.setProperty('--read', Math.min(1, about.scrollTop / (innerHeight * 0.6)).toFixed(2)); }, { passive: true });
 
 let wheelLock = 0, wheelSum = 0;
 addEventListener('wheel', (e) => {

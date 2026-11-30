@@ -1,12 +1,13 @@
 export const site = {
   name: 'Rahul Singh',
-  tagline: 'Founding Engineer',
+  tagline: '',
   gate: 'Hold to open',
   accent: '#ff7a3c',
   timeZone: 'Asia/Kolkata',
   place: 'IST',
   status: '',
-  headline: 'I build mobile apps, end to end.',
+  headline: 'The engineer you call first.',
+  subtitle: 'I build apps, websites and the systems behind them, from the first idea to launch.',
   email: 'singhrahulism@gmail.com',
   socials: [
     { label: 'LinkedIn', handle: 'singhrahulism', url: 'https://linkedin.com/in/singhrahulism' },
