@@ -5,6 +5,7 @@ import { site, projects } from './content.js';
 import { createScene, faceHeight } from './scene.js';
 import { createSound } from './sound.js';
 import { objects } from './street.js';
+import { features, firstAd, bestAd, shuffleAd, weight, rate, buildSlabs } from './clicks.js';
 import { choices, firstAvatar, shuffleAvatar, avatarCode, installLine, buildAvatar } from './avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,6 +63,14 @@ $('#app').innerHTML = `
       <ol class="found">${objects.map((o, i) => `<li><button data-find="${i}"><i></i><span>Hidden</span></button></li>`).join('')}</ol>
       <p class="note dim"><span data-count aria-live="polite"></span><br>An illustration of the task, not live model output.</p>
       <footer><button class="box" data-studio="refog">Fog again</button></footer>
+    </section>
+    <section class="studio" data-demo="clicks" aria-label="Click predictor" inert>
+      <header><h2>Place an ad</h2><button class="box" data-studio="close">Done</button></header>
+      <div class="guess"><b data-rate>0.0%</b><span><i data-bar></i></span><small data-people aria-live="polite"></small></div>
+      <div class="rows">${features.map((f) => `<div class="row ad" role="group" aria-label="${f.label}"><span class="dim">${f.label}</span><div>${f.values.map(([t], i) => `<button class="chip" data-ad="${f.key}" data-val="${i}">${t}</button>`).join('')}</div><em data-weight="${f.key}"></em></div>`).join('')}
+        <p class="note dim">Wider, greener slabs push clicks up. Narrow, orange ones pull them down. The weights are made up to show the idea, not taken from the trained model.</p>
+      </div>
+      <footer><button class="box" data-studio="mix">Shuffle</button><button class="box" data-studio="best">Best spot</button></footer>
     </section>
     <div class="dets" aria-hidden="true">${objects.map((o) => `<div class="det"><i></i><b>${o}</b></div>`).join('')}</div>
   </main>
@@ -145,7 +154,7 @@ function paint() {
   setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
-  $('.make').hidden = !(p.demo && scene); $('.make').textContent = p.demo === 'fog' ? '→ Clear the fog' : '→ Make your own';
+  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ fog: 'Clear the fog', clicks: 'Place an ad' }[p.demo] || 'Make your own'}`;
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
 function navigate(v, i, mode) {
@@ -176,18 +185,34 @@ function paintAvatar(animate = true) {
   $$('.studio [data-opt]').forEach((b) => b.setAttribute('aria-pressed', avatar[b.dataset.opt] === b.dataset.val));
   $('[data-row="hairColor"]').hidden = avatar.hatStyle !== 'none'; $('[data-row="hatColor"]').hidden = avatar.hatStyle === 'none';
   $('.studio pre').textContent = avatarCode(avatar);
-  if (animate) scene?.setAvatar((n) => buildAvatar(n, avatar));
+  if (animate) scene?.setCustom('avatar', (n) => buildAvatar(n, avatar));
 }
 function setStudio(on, leaving = false) {
   const was = studio; studio = on ? projects[index].demo : null;
   document.body.classList.toggle('in-studio', on); document.body.classList.toggle('in-fog', studio === 'fog');
   $$('.studio').forEach((s) => { const open = s.dataset.demo === studio; s.classList.toggle('open', open); s.inert = !open; });
-  label.inert = on; scene?.setStudio(on);
-  if (was === 'fog') { scene.setFog(false); if (!leaving) scene.setProject(projects[index].shape); }
+  label.inert = on; scene?.setStudio(on, studio === 'clicks' ? 0.28 : 0);
+  if (was === 'fog') scene.setFog(false);
+  if (was === 'fog' || was === 'clicks') { if (!leaving) scene.setProject(projects[index].shape); }
   if (on) {
-    if (studio === 'fog') { scene.setFog(true); paintFog(); } else paintAvatar();
+    if (studio === 'fog') { scene.setFog(true); paintFog(); } else if (studio === 'clicks') paintAd(); else paintAvatar();
     sound.move(index); $('.studio.open [data-studio="close"]').focus({ preventScroll: true });
   } else if (!leaving) $('.make').focus({ preventScroll: true });
+}
+let ad = { ...firstAd }, shown = rate(ad), counting = 0;
+function paintAd() {
+  $$('[data-ad]').forEach((b) => b.setAttribute('aria-pressed', ad[b.dataset.ad] === +b.dataset.val));
+  features.forEach((f) => { const w = weight(f, ad), el = $(`[data-weight="${f.key}"]`); el.textContent = `${w < 0 ? '−' : '+'}${Math.abs(w).toFixed(2)}`; el.classList.toggle('low', w < 0); });
+  const to = rate(ad), from = shown, t0 = performance.now();
+  $('[data-people]').textContent = `Made-up example: ${Math.round(to * 100)} in 100 would click`;
+  cancelAnimationFrame(counting);
+  const run = (now) => {
+    const k = reduced ? 1 : Math.min(1, Math.max(0, now - t0) / 700), e = 1 - (1 - k) ** 3; shown = from + (to - from) * e;
+    $('[data-rate]').textContent = `${(shown * 100).toFixed(1)}%`; $('[data-bar]').style.width = `${Math.min(100, shown * 180)}%`;
+    if (k < 1) counting = requestAnimationFrame(run);
+  };
+  run(performance.now());
+  scene?.setCustom('clicks', (n) => buildSlabs(n, ad));
 }
 const found = new Set();
 function paintFog(reset = true) {
@@ -237,6 +262,8 @@ document.addEventListener('click', async (e) => {
   if (d.studio === 'copy') return copyAvatar(b);
   if (d.studio === 'shuffle') { avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
   if (d.studio === 'refog') { scene.refog(); sound.gather(index); return paintFog(); }
+  if (d.studio === 'mix' || d.studio === 'best') { ad = d.studio === 'mix' ? shuffleAd() : { ...bestAd }; sound.gather(index); return paintAd(); }
+  if (d.ad) { if (ad[d.ad] !== +d.val) { ad = { ...ad, [d.ad]: +d.val }; sound.tick(+d.val); paintAd(); } return; }
   if (d.find) return scene.reveal(+d.find);
   if (d.opt) {
     if (avatar[d.opt] === d.val && !(d.opt.startsWith('hair') && avatar.hatStyle !== 'none')) return;

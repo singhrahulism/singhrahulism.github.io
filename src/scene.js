@@ -388,7 +388,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   grade.uniforms.uTime = u.uTime;
   composer.addPass(grade);
 
-  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, fog: false, scan: false, sx: 0, sy: 0 };
+  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, lean: 0, leanTarget: 0, fog: false, scan: false, sx: 0, sy: 0 };
   let street = null;
   const seen = pu.uSeen.value, corner = new THREE.Vector3(), rects = Array.from({ length: 5 }, () => ({ x: 0, y: 0, w: 0, h: 0, seen: 0 }));
   function measure() {
@@ -435,6 +435,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     st.reveal = st.entered ? Math.min(1, st.reveal + dt * 0.5) : damp(st.reveal, st.revealTarget, 6, dt);
     st.about = damp(st.about, st.aboutTarget, 2.6, dt); if (Math.abs(st.about - st.aboutTarget) < 0.0005) st.about = st.aboutTarget;
     st.studio = damp(st.studio, st.studioTarget, 3, dt); if (Math.abs(st.studio - st.studioTarget) < 0.0005) st.studio = st.studioTarget;
+    st.lean = damp(st.lean, st.leanTarget, 3, dt);
     st.kick = damp(st.kick, 0, 2.5, dt);
     st.cx = damp(st.cx, st.mx, 2.5, dt); st.cy = damp(st.cy, st.my, 2.5, dt);
     u.uReveal.value = st.reveal;
@@ -462,7 +463,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     st.charge = Math.max(0, st.charge - dt);
     const scattering = st.scatter || st.charge > 0;
     pu.uBurst.value = damp(pu.uBurst.value, scattering ? 1 : 0, scattering ? 10 : 2.5, dt); if (!scattering && pu.uBurst.value < 0.0005) pu.uBurst.value = 0;
-    pu.uSpin.value = st.spin; pu.uTilt.value = lerp(0.10, 0.50, st.about) + st.pitch * (1 - st.about) + pu.uFog.value * 0.26 * (1 - st.about); pu.uGrow.value = lerp(1, 0.80, st.about);
+    pu.uSpin.value = st.spin; pu.uTilt.value = lerp(0.10, 0.50, st.about) + st.pitch * (1 - st.about) + (pu.uFog.value * 0.26 + st.lean) * (1 - st.about); pu.uGrow.value = lerp(1, 0.80, st.about);
     const rv = clamp((0.75 - pu.uFace.value) / 0.75, 0, 1);
     rings.scale.setScalar(0.001 + rv); ringMat.opacity = tickMat.opacity = rv * (1 - st.about) * (1 - 0.8 * st.studio);
     ringSet.forEach((g, i) => { g.rotation.z += dt * (0.05 + i * 0.03 + Math.min(4, Math.abs(st.vel)) * 0.12) * (i % 2 ? -1 : 1); g.rotation.y += dt * 0.03 * (i - 1); });
@@ -516,7 +517,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     setHold: (v) => { st.hold = v; st.revealTarget = v * 0.6; },
     enter: (instant) => { st.entered = true; if (instant) { pu.uFace.value = 0; st.reveal = 0.5; } },
     setProject: (key) => { setShape(key); st.kick = 1; },
-    setAvatar: (make) => { custom.avatar = make(N); setShape('avatar'); },
+    setCustom: (key, make) => { custom[key] = make(N); setShape(key); },
     onSeen: null,
     setFog: (on) => {
       st.fog = on; st.scan = false;
@@ -528,7 +529,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     scan: (x, y, on) => { st.scan = on; st.sx = x; st.sy = y; },
     reveal: (i) => { if (seen[i] < 1) { seen[i] = 1; api.onSeen?.(i); } },
     boxes: () => rects,
-    setStudio: (on) => { st.studioTarget = on ? 1 : 0; },
+    setStudio: (on, lean = 0) => { st.studioTarget = on ? 1 : 0; st.leanTarget = on ? lean : 0; },
     setAbout: (on) => { st.aboutTarget = on ? 1 : 0; },
     setPointer: (x, y, active) => { st.mx = (x / W) * 2 - 1; st.my = (y / H) * 2 - 1; st.pointer = active; },
     touches: (x, y) => {
