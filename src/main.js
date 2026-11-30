@@ -3,10 +3,19 @@ import '@fontsource-variable/martian-mono';
 import './style.css';
 import { site, projects } from './content.js';
 import { createScene, faceHeight } from './scene.js';
+import { createSound } from './sound.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const slug = (p) => p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+function route() {
+  const key = location.hash.slice(1).toLowerCase(), i = projects.findIndex((p) => slug(p) === key);
+  return key === 'about' ? { view: 'about', deep: true } : { view: 'work', index: i < 0 ? undefined : i, deep: i >= 0 };
+}
+const refreshed = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+const copyHint = matchMedia('(hover: none)').matches ? 'Tap to copy' : 'Click to copy';
+const sound = createSound();
 document.title = `${site.name} - Portfolio`;
 
 $('#app').innerHTML = `
@@ -42,7 +51,7 @@ $('#app').innerHTML = `
       <h2>${esc(site.headline)}</h2>
       ${site.subtitle ? `<p class="lede">${esc(site.subtitle)}</p>` : ''}
       <div class="contacts">
-        <div><span class="dim">[ Email ]</span><button class="big" data-copy>${esc(site.email)}</button><small data-copied aria-live="polite">Click to copy</small></div>
+        <div><span class="dim">[ Email ]</span><button class="big" data-copy>${esc(site.email)}</button><small data-copied aria-live="polite">${copyHint}</small></div>
         ${site.socials.map((x) => `<div><span class="dim">[ ${esc(x.label)} ]</span><a class="big" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.handle)}</a><small>Open profile ↗</small></div>`).join('')}
       </div>
       <p class="more dim">↓ Scroll down</p>
@@ -55,6 +64,8 @@ $('#app').innerHTML = `
   </section>
 
   <button class="scroll-hint" data-more>Scroll down <i aria-hidden="true">↓</i></button>
+
+  <button class="snd" data-sound></button>
 
   <footer class="bottom"><span data-xy>X 0.500 · Y 0.500</span><span><time></time> <span class="dim">${esc(site.place)}</span></span></footer>
 </div>
@@ -74,13 +85,16 @@ $('#app').innerHTML = `
   <button class="hold" aria-label="${esc(site.gate)}">
     <span class="prompt">${esc(reduced ? 'Press to open' : site.gate)}</span><span class="dim">or ${reduced ? 'press' : 'hold'} space</span></button>
   <span class="pct">00</span>
+  <button class="skip">Skip →</button>
+  <button class="snd" data-sound></button>
 </div>`;
 
 const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel');
-let index = 0, view = 'work', entered = false;
+const start = route();
+let index = start.index ?? 0, view = 'work', entered = false;
 
 let scene = null;
-try { scene = createScene($('#stage'), { initialShape: projects[0].shape, reduced }); }
+try { scene = createScene($('#stage'), { initialShape: projects[index].shape, reduced }); }
 catch (e) { console.warn('3D unavailable, showing the flat version.', e); document.body.classList.add('flat'); }
 
 const GLYPHS = '/\\|-+=<>·:01';
@@ -98,6 +112,7 @@ function decode(el, text) {
 }
 
 function setAccent() {
+  document.title = `${view === 'about' ? 'About' : projects[index].title} - ${site.name}`;
   const own = view === 'work' && projects[index].color, hex = own || site.accent, [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   document.documentElement.style.setProperty('--accent', hex);
   document.documentElement.style.setProperty('--on-accent', r * 0.3 + g * 0.59 + b * 0.11 < 115 ? '#fff' : '#0a0604');
@@ -110,26 +125,34 @@ function paint() {
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
-function go(i) {
+function navigate(v, i, mode) {
   i = (i + projects.length) % projects.length;
-  const changed = i !== index; index = i;
-  if (view !== 'work') return setView('work');
-  if (changed) { scene?.setProject(projects[index].shape); paint(); }
-}
-function setView(v) {
-  if (v === view) return;
-  view = v;
+  const turned = v !== view, moved = i !== index;
+  if (!turned && !moved) return;
+  view = v; index = i;
   const on = v === 'about';
-  document.body.classList.toggle('is-about', on);
-  about.inert = !on; $('.work').inert = on;
-  if (on) { about.scrollTop = 0; about.focus({ preventScroll: true }); }
-  scene?.setAbout(on); if (!on) scene?.setProject(projects[index].shape);
+  if (turned) {
+    document.body.classList.toggle('is-about', on);
+    about.inert = !on; $('.work').inert = on;
+    if (on) { about.scrollTop = 0; about.focus({ preventScroll: true }); }
+    scene?.setAbout(on); sound.about(on);
+  }
+  if (!on) scene?.setProject(projects[index].shape);
+  sound.move(on ? 0 : index);
   markNav(); paint();
-  const hash = on ? '#about' : '#work';
-  if (location.hash !== hash) history.pushState(null, '', hash);
+  const hash = `#${on ? 'about' : slug(projects[index])}`;
+  if (mode && location.hash !== hash) history[mode](null, '', hash);
 }
+const go = (i) => navigate('work', i, view === 'work' ? 'replaceState' : 'pushState');
+const setView = (v) => navigate(v, index, 'pushState');
+function markSound() { $$('[data-sound]').forEach((b) => { b.textContent = `Sound ${sound.on ? 'on' : 'off'}`; }); }
+markSound(); sound.start();
 function markNav() { $$('nav [data-view]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.view === view)); }
-addEventListener('popstate', () => { if (entered) { if (panel.open) panel.close(); setView(location.hash === '#about' ? 'about' : 'work'); } });
+addEventListener('popstate', () => {
+  const r = route();
+  if (entered) { if (panel.open) panel.close(); navigate(r.view, r.view === 'about' ? index : r.index ?? (location.hash ? index : 0), null); }
+  else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
+});
 
 function openPanel() {
   const p = projects[index];
@@ -142,8 +165,10 @@ function openPanel() {
 panel.addEventListener('click', (e) => { if (e.target === panel) panel.close(); });
 
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button'); if (!b || !entered) return;
+  const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if ('sound' in d) { sound.toggle(); markSound(); return; }
+  if (!entered) return;
   if (d.view) setView(d.view);
   else if (d.go) go(+d.go);
   else if (d.step) go(index + +d.step);
@@ -153,7 +178,7 @@ document.addEventListener('click', async (e) => {
   else if ('copy' in d) {
     const n = $('[data-copied]');
     try { await navigator.clipboard.writeText(site.email); n.textContent = 'Copied'; } catch { location.href = `mailto:${site.email}`; }
-    setTimeout(() => (n.textContent = 'Click to copy'), 1800);
+    setTimeout(() => (n.textContent = copyHint), 1800);
   }
 });
 
@@ -203,27 +228,30 @@ const pct = $('.pct');
 let held = false, prog = 0, lastT = performance.now();
 const sizeGate = () => gate.style.setProperty('--face', `${faceHeight(innerWidth, innerHeight)}px`);
 addEventListener('resize', sizeGate); sizeGate();
-function enter() {
+function enter(instant = false) {
   if (entered) return; entered = true; held = false;
-  scene?.enter(); gate.classList.add('gone'); hud.inert = false; document.body.classList.add('is-in');
-  setTimeout(() => gate.remove(), 1200);
+  scene?.enter(instant); sound.enter(); gate.classList.add('gone'); hud.inert = false; document.body.classList.add('is-in');
+  if (instant) gate.remove(); else setTimeout(() => gate.remove(), 1200);
   markNav(); paint(); $('.work').inert = false;
-  if (location.hash === '#about') setView('about');
+  if (route().view === 'about') navigate('about', index, null);
 }
 function gateLoop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   prog = Math.max(0, Math.min(1, prog + (held ? dt / 2.4 : -dt / 0.9)));
-  pct.textContent = String(Math.round(prog * 100)).padStart(2, '0'); scene?.setHold(prog);
+  pct.textContent = String(Math.round(prog * 100)).padStart(2, '0'); scene?.setHold(prog); sound.hold(prog);
   if (prog >= 1) enter();
   if (!entered) requestAnimationFrame(gateLoop);
 }
-requestAnimationFrame(gateLoop);
+if (start.deep && !refreshed) enter(true); else requestAnimationFrame(gateLoop);
+const skip = $('.gate .skip');
+for (const b of $$('.gate .skip, .gate .snd')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+skip?.addEventListener('click', () => enter());
 const press = () => { if (entered) return; reduced ? enter() : (held = true); };
 gate.addEventListener('pointerdown', press);
 addEventListener('pointerup', () => (held = false)); addEventListener('pointercancel', () => (held = false)); addEventListener('blur', () => (held = false));
 gate.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('keydown', (e) => { if (!entered && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); press(); } });
+addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip, .snd') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); press(); } });
 addEventListener('keyup', () => (held = false));
-$('.hold').addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
+$('.hold')?.addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
 
 if (scene) { scene.onFrame = drawLeader; scene.start(); }

@@ -72,6 +72,12 @@ h1 { font-size: clamp(40px, 4.1vw, 64px); max-width: calc(50vw - min(23vw, 46vh)
 button.big:hover, a.big:hover { color: var(--accent); border-color: var(--accent); }
 small { font-size: inherit; color: var(--ink-3); }
 .more { position: absolute; bottom: 120px; }
+.snd, .skip { color: var(--ink-3); transition: color .2s; padding: 8px 0; white-space: nowrap; }
+.snd:hover, .skip:hover { color: var(--ink); }
+.hud > .snd { position: absolute; z-index: 4; left: var(--pad); bottom: 16px; }
+.gate .snd, .gate .skip { position: absolute; right: 40px; padding: 10px 0 10px 20px; }
+.gate .skip { top: 30px; } .gate .snd { bottom: 30px; }
+.gone .snd, .gone .skip { opacity: 0; }
 .scroll-hint { display: none; }
 .bio { margin: 24px 0 40px; display: grid; gap: 18px; max-width: 30em; font: 300 20px/1.5 var(--display); letter-spacing: 0; text-transform: none; }
 dl { display: grid; grid-template-columns: 110px 1fr; gap: 28px 0; }
@@ -102,6 +108,7 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
   .top { grid-template-columns: 1fr auto; row-gap: 4px; align-items: start; }
   .tag { grid-column: 1; grid-row: 1; }
   .top .box { grid-column: 2; grid-row: 1; }
+  .hud > .snd { left: auto; bottom: auto; right: var(--pad); top: 60px; }
   nav { grid-column: 1; grid-row: 2; display: flex; gap: 10px; }
   .top nav button { padding: 6px 12px 6px 0; }
   .rail { top: auto; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; right: 20px; translate: 0 0; grid-auto-flow: column; grid-auto-columns: 1fr; }

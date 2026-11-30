@@ -15,13 +15,15 @@ export const site = {
   ],
   bio: [
     'I am a Founding Engineer at Neary, where I own the architecture and technical direction of a cross-platform app built with React Native and TypeScript.',
-    'I hold an M.Tech in Computer Science from IIT Delhi. Alongside mobile, I have worked on applied AI projects in object detection and ad click prediction, published an NPM package, and mentored students as a teaching assistant.',
+    'I work on every part of a product, from the screens people see to the systems behind them, using React, React Native and Node.js.',
+    'I hold an M.Tech in Computer Science from IIT Delhi. Alongside product work, I have worked on applied AI projects in object detection and ad click prediction, published an NPM package, and mentored students as a teaching assistant.',
   ],
   lists: [
     { label: 'Experience', items: ['Neary, Founding Engineer, 2026 - Present', 'Metafic, SDE Intern, 2022 - 2023', 'Vrinkk, Founding Engineer, Jul - Nov 2022'] },
     { label: 'Education', items: ['IIT Delhi, M.Tech CSE, 2026', 'J.C. Bose UST, YMCA, B.Tech ECE, 2023'] },
     { label: 'Languages', items: ['C/C++, Python', 'JavaScript, TypeScript'] },
     { label: 'Frameworks', items: ['React, React Native, Expo', 'Redux Toolkit', 'PyTorch, scikit-learn'] },
+    { label: 'Backend', items: ['Node.js, REST APIs', 'Firebase'] },
     { label: 'AI tools', items: ['LLM APIs, RAG, Vector Search', 'Copilot, Cursor, Claude Code'] },
     { label: 'Award', items: ['Departmental Award for Best Software Project, IIT Delhi'] },
   ],

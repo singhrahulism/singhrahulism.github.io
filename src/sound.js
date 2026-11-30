@@ -1,0 +1,95 @@
+const KEY = 'rs-sound';
+const load = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
+const save = (on) => { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { return; } };
+const NOTES = [220, 261.63, 293.66, 329.63, 392];
+
+export function createSound() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  let on = load(), ctx = null, master, wet, noise, bed, bedTone, rise, riseTone, riseOscs, pendingSwell = 0, sleep = 0, wasLive = false;
+  const st = { hold: 0, entered: false, about: false };
+
+  const live = () => on && ctx && ctx.state === 'running';
+  const glide = (param, value, time) => param.setTargetAtTime(value, ctx.currentTime, time);
+  const node = (gain, ...to) => { const g = ctx.createGain(); g.gain.value = gain; to.forEach((t) => g.connect(t)); return g; };
+  const osc = (type, freq, to, detune = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.detune.value = detune; o.connect(to); o.start(); return o; };
+  const lowpass = (freq, to) => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; f.connect(to); return f; };
+
+  function build() {
+    ctx = new Ctx();
+    const limit = ctx.createDynamicsCompressor(); limit.connect(ctx.destination);
+    master = node(0, limit);
+    const rate = ctx.sampleRate;
+    noise = ctx.createBuffer(1, rate * 3, rate);
+    const n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    const hall = ctx.createBuffer(2, rate * 3, rate);
+    for (let c = 0; c < 2; c++) { const d = hall.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; }
+    const room = ctx.createConvolver(); room.buffer = hall; room.connect(master); wet = node(0.5, room);
+
+    bed = node(0, master, wet); bedTone = lowpass(420, bed);
+    [[55, 0.5], [110, 0.34], [164.8, 0.26], [220, 0.18]].forEach(([f, g], i) => { const v = node(g, bedTone); osc('triangle', f, v, -4); osc('triangle', f, v, 5 + i); });
+    const air = ctx.createBufferSource(); air.buffer = noise; air.loop = true; air.connect(lowpass(300, node(0.1, bed))); air.start();
+    osc('sine', 0.07, node(90, bedTone.frequency));
+
+    rise = node(0, master, wet); riseTone = lowpass(200, rise);
+    riseOscs = [osc('sawtooth', 73.4, riseTone, -7), osc('sawtooth', 73.4, riseTone, 7), osc('triangle', 146.8, riseTone)];
+    ctx.onstatechange = () => { if (ctx.state === 'running') { mix(); if (performance.now() < pendingSwell) { pendingSwell = 0; swell(); } } };
+  }
+  function mix() {
+    if (!live()) return;
+    glide(master.gain, 0.8, 0.15);
+    glide(bed.gain, st.entered ? (st.about ? 0.07 : 0.1) : 0.075, 0.6);
+    glide(bedTone.frequency, st.about ? 260 : 420, 0.8);
+    hold();
+  }
+  function hold() {
+    if (!live()) return;
+    const h = st.entered ? 0 : st.hold;
+    glide(rise.gain, h * 0.1, st.entered ? 0.35 : 0.06);
+    glide(riseTone.frequency, 180 + h * h * 1500, 0.08);
+    if (!st.entered) riseOscs.forEach((o, i) => glide(o.frequency, (i === 2 ? 146.8 : 73.4) * 2 ** h, 0.08));
+  }
+  function tone(freq, gain, length, delay = 0) {
+    const t = ctx.currentTime + delay, g = node(0, master, wet), o = osc('sine', freq, g), end = t + length;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, end);
+    o.stop(end + 0.05); o.onended = () => g.disconnect();
+  }
+  function whoosh(gain, from, to, length) {
+    const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = node(0, master, wet);
+    s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.9; s.connect(f); f.connect(g);
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + length);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + length * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    s.start(t); s.stop(t + length + 0.05); s.onended = () => g.disconnect();
+  }
+  function swell() { whoosh(0.14, 1800, 160, 2.2); [110, 164.8, 220, 329.63].forEach((f, i) => tone(f, 0.075 - i * 0.012, 3.6, i * 0.07)); }
+
+  function unlock() {
+    if (!on || !Ctx) return;
+    clearTimeout(sleep);
+    if (!ctx) build();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    else mix();
+  }
+  const gestures = ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click', 'keydown', 'keyup'];
+  gestures.forEach((g) => addEventListener(g, () => {
+    if (g === 'pointerdown' || g === 'keydown') wasLive = !!live();
+    if (!live()) unlock();
+  }, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume().catch(() => {}); });
+
+  const api = {
+    get on() { return on; },
+    start: unlock,
+    toggle() {
+      if (on && !wasLive) { unlock(); return on; }
+      wasLive = false; on = !on; save(on);
+      if (on) unlock();
+      else if (ctx) { glide(master.gain, 0, 0.08); sleep = setTimeout(() => ctx.suspend(), 500); }
+      return on;
+    },
+    hold(v) { if (v === st.hold) return; st.hold = v; hold(); },
+    enter() { st.entered = true; mix(); if (live()) swell(); else pendingSwell = performance.now() + 2500; },
+    about(v) { st.about = v; mix(); },
+    move(i) { if (!live()) return; whoosh(0.07, 260, 1300, 0.9); tone(NOTES[i % NOTES.length], 0.07, 1.8, 0.08); tone(NOTES[i % NOTES.length] * 1.5, 0.03, 1.6, 0.16); },
+  };
+  return api;
+}

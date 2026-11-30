@@ -445,7 +445,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     setAccent: (hex, isDefault) => { target = palette(hex, isDefault); },
     start: () => requestAnimationFrame((t) => { clock.last = t; frame(t); }),
     setHold: (v) => { st.hold = v; st.revealTarget = v * 0.6; },
-    enter: () => { st.entered = true; },
+    enter: (instant) => { st.entered = true; if (instant) { pu.uFace.value = 0; st.reveal = 0.5; } },
     setProject: (key) => { setShape(key); st.kick = 1; },
     setAbout: (on) => { st.aboutTarget = on ? 1 : 0; },
     setPointer: (x, y, active) => { st.mx = (x / W) * 2 - 1; st.my = (y / H) * 2 - 1; st.pointer = active; },
