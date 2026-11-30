@@ -2,7 +2,7 @@ import '@fontsource-variable/saira/wdth.css';
 import '@fontsource-variable/martian-mono';
 import './style.css';
 import { site, projects } from './content.js';
-import { createScene } from './scene.js';
+import { createScene, faceHeight } from './scene.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -68,7 +68,7 @@ $('#app').innerHTML = `
 <div class="gate">
   <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
   <span class="who">${esc(site.name)}</span>
-  <button class="hold" aria-label="${esc(site.gate)}"><canvas width="280" height="280"></canvas>
+  <button class="hold" aria-label="${esc(site.gate)}">
     <span class="prompt">${esc(reduced ? 'Press to open' : site.gate)}</span><span class="dim">or ${reduced ? 'press' : 'hold'} space</span></button>
   <span class="pct">00</span>
 </div>`;
@@ -113,7 +113,7 @@ function setView(v) {
   document.body.classList.toggle('is-about', on);
   about.inert = !on; $('.work').inert = on;
   if (on) { about.scrollTop = 0; about.focus({ preventScroll: true }); }
-  scene?.setAbout(on); scene?.setProject(on ? 'galaxy' : projects[index].shape);
+  scene?.setAbout(on); if (!on) scene?.setProject(projects[index].shape);
   markNav(); paint();
   const hash = on ? '#about' : '#work';
   if (location.hash !== hash) history.pushState(null, '', hash);
@@ -188,20 +188,10 @@ function drawLeader() {
   dot.setAttribute('x', a.x - 3); dot.setAttribute('y', a.y - 3);
 }
 
-const ring = $('.hold canvas'), g = ring.getContext('2d'), pct = $('.pct');
+const pct = $('.pct');
 let held = false, prog = 0, lastT = performance.now();
-function drawRing(t) {
-  g.clearRect(0, 0, 280, 280);
-  for (let o = 0; o < 3; o++) for (let i = 0; i < 72; i++) {
-    const k = i / 72, a = k * Math.PI * 2 - Math.PI / 2, R = 112, tilt = o * Math.PI / 3 + t * 0.00012 * (reduced ? 0 : 1);
-    const px = Math.cos(a) * R, py = Math.sin(a) * R * 0.36;
-    const x = 140 + px * Math.cos(tilt) - py * Math.sin(tilt), y = 140 + px * Math.sin(tilt) + py * Math.cos(tilt);
-    const lit = k < prog;
-    g.fillStyle = lit ? '#ff8a4c' : 'rgba(233,228,218,.34)';
-    g.beginPath(); g.arc(x, y, lit ? 2.8 : 1.5, 0, 7); g.fill();
-  }
-  g.fillStyle = prog > 0 ? '#ff8a4c' : '#e9e4da'; g.beginPath(); g.arc(140, 140, 5 + prog * 18, 0, 7); g.fill();
-}
+const sizeGate = () => gate.style.setProperty('--face', `${faceHeight(innerWidth, innerHeight)}px`);
+addEventListener('resize', sizeGate); sizeGate();
 function enter() {
   if (entered) return; entered = true; held = false;
   scene?.enter(); gate.classList.add('gone'); hud.inert = false; document.body.classList.add('is-in');
@@ -211,9 +201,10 @@ function enter() {
 }
 function gateLoop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-  prog = Math.max(0, Math.min(1, prog + (held ? dt / 1.8 : -dt / 0.9)));
-  drawRing(now); pct.textContent = String(Math.round(prog * 100)).padStart(2, '0'); scene?.setHold(prog);
-  if (prog >= 1) enter(); if (!entered) requestAnimationFrame(gateLoop);
+  prog = Math.max(0, Math.min(1, prog + (held ? dt / 2.4 : -dt / 0.9)));
+  pct.textContent = String(Math.round(prog * 100)).padStart(2, '0'); scene?.setHold(prog);
+  if (prog >= 1) enter();
+  if (!entered) requestAnimationFrame(gateLoop);
 }
 requestAnimationFrame(gateLoop);
 const press = () => { if (entered) return; reduced ? enter() : (held = true); };

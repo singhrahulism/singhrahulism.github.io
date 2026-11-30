@@ -88,10 +88,8 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
 .c { position: absolute; width: 5px; height: 5px; background: var(--ink); }
 .tl { top: 14px; left: 14px; } .tr { top: 14px; right: 14px; } .bl { bottom: 14px; left: 14px; } .br { bottom: 14px; right: 14px; }
 .who { position: absolute; top: 40px; left: 40px; color: var(--ink-2); }
-.hold { display: grid; justify-items: center; gap: 2px; position: relative; }
-.hold::before { content: ''; position: absolute; inset: -60px -90px; background: radial-gradient(closest-side, rgba(2, 4, 5, .8), transparent); }
-.hold > * { position: relative; }
-.hold canvas { width: 140px; height: 140px; margin-bottom: 14px; }
+.hold { display: grid; justify-items: center; gap: 2px; position: absolute; left: 50%; top: calc(44% + var(--face) / 2 + 28px); translate: -50% 0; white-space: nowrap; text-shadow: 0 0 8px #020405, 0 0 16px #020405; }
+.gone .hold, .gone .pct { opacity: 0; transition: opacity .25s; }
 .pct { position: absolute; left: 36px; bottom: 30px; font: 100 clamp(72px, 9vw, 130px)/.8 var(--display); font-stretch: 75%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 767px) {

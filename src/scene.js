@@ -6,6 +6,27 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { shapes } from './shapes.js';
+import { portrait } from './portrait2.js';
+import { moonPoints } from './moon.js';
+
+export const FACE_Y = 0.44;
+export const faceHeight = (w, h) => Math.min(h * 0.52, 520, w * 0.78);
+const portraitHeight = (w, h) => (w < h ? Math.min(h * 0.42, w * 0.95) : Math.min(h * 0.68, 680, w * 0.46));
+
+function portraitPoints(n) {
+  const raw = atob(portrait.data), w = portrait.cols + 0.5, h = portrait.rows * 0.866, pts = [];
+  for (let i = 0; i < raw.length; i++) {
+    const v = raw.charCodeAt(i) / 255; if (!v) continue;
+    const row = Math.floor(i / portrait.cols), col = i % portrait.cols;
+    pts.push([(col + (row % 2 ? 0.5 : 0) + 0.25 - w / 2) / h, 0.5 - (row + 0.5) / portrait.rows, v, (0.2 + Math.sqrt(v) * 0.46) / h]);
+  }
+  const a = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const own = i < pts.length, q = pts[own ? i : (Math.random() * pts.length) | 0];
+    a.set([q[0], q[1], q[2], own ? q[3] : 0], i * 4);
+  }
+  return a;
+}
 
 const CENTER = new THREE.Vector3(0, 3.35, 0);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, damp = THREE.MathUtils.damp;
@@ -192,21 +213,23 @@ export function createScene(canvas, { initialShape, reduced }) {
   const cache = {}, cloud = (k) => (cache[k] ||= shapes[k](N));
   const from = new Float32Array(N * 3), to = new Float32Array(N * 3), rand = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) {
-    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 2.7;
-    from[i*3] = Math.cos(a) * r; from[i*3+1] = -CENTER.y + 0.03; from[i*3+2] = Math.sin(a) * r;
     for (let k = 0; k < 4; k++) rand[i*4+k] = Math.random();
   }
-  to.set(cloud(initialShape));
+  to.set(cloud(initialShape)); from.set(to);
   const geo = new THREE.BufferGeometry();
   const aFrom = new THREE.BufferAttribute(from, 3).setUsage(THREE.DynamicDrawUsage);
   const aTo = new THREE.BufferAttribute(to, 3).setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute('position', aFrom); geo.setAttribute('aTo', aTo); geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 4));
-  const pu = { ...u, uScale, uMorph: { value: 0 }, uSpin: { value: 0 }, uTilt: { value: 0 }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
+  geo.setAttribute('position', aFrom); geo.setAttribute('aTo', aTo); geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 4)); geo.setAttribute('aFace', new THREE.BufferAttribute(portraitPoints(N), 4));
+  const moon = moonPoints(N);
+  geo.setAttribute('aMoon', new THREE.BufferAttribute(moon.pos, 4)); geo.setAttribute('aMoonN', new THREE.BufferAttribute(moon.nor, 4));
+  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
   const DELAY = 0.45;
   const sculpture = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: pu,
     vertexShader: `
-    attribute vec3 aTo; attribute vec4 aRand;
+    attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN;
+    uniform float uFace,uFill,uShow,uPort,uSway,uMoonSpin,uDot; uniform vec4 uPx,uPortPx; uniform vec3 uCamP,uCamR,uCamU,uCamF;
+    varying float vF,vP,vV,vFill; varying vec2 vQ; varying float vLit,vAlb;
     uniform float uTime,uScale,uMorph,uSpin,uTilt,uPush,uSize,uGrow; uniform vec3 uMouse,uCenter;
     varying vec3 vL; varying float vHot,vR;
     ${NOISE}
@@ -228,12 +251,39 @@ export function createScene(canvas, { initialShape, reduced }) {
       w.y=max(w.y,.02);
       vHot=smoothstep(.62,.80,vn(L*1.5+vec3(0.,-uTime*.16,uTime*.05)))+f*.25+mid*.45;
       vL=p; vR=aRand.z;
+      float pk=clamp((uPort-(.5-aFace.y)*.30-aRand.x*.16)/.54,0.,1.); pk=pk*pk*(3.-2.*pk);
+      if(uPort>0.){
+        vec2 q=aFace.xy;
+        float z=(aFace.z-.4)*.018-q.x*q.x*.50, cs=cos(uSway), sn=sin(uSway);
+        vec3 pw=uCamP+uCamF*(uPortPx.z-(z*cs-q.x*sn)*uPortPx.x)+uCamR*((q.x*cs+z*sn)*uPortPx.x)+uCamU*(q.y*uPortPx.x+uPortPx.y);
+        float mp=sin(pk*3.14159), an=aRand.y*6.28318+mp*3.;
+        w=mix(w,pw,pk)+(uCamR*cos(an)+uCamU*sin(an)*.6+uCamF*(aRand.w-.5))*mp*(.2+aRand.z*.6);
+      }
+      float cm=cos(uMoonSpin),sm=sin(uMoonSpin),ct=cos(.32),st=sin(.32);
+      vec3 mn=aMoonN.xyz,mg=aMoon.xyz;
+      mn.xz=mat2(cm,-sm,sm,cm)*mn.xz; mg.xz=mat2(cm,-sm,sm,cm)*mg.xz;
+      mn.xy=mat2(ct,st,-st,ct)*mn.xy; mg.xy=mat2(ct,st,-st,ct)*mg.xy;
+      float fk=clamp(((1.-uFace)-(.5+mg.y*.5)*.34-aRand.x*.14)/.52,0.,1.); fk=1.-fk*fk*(3.-2.*fk);
+      float phase=mix(2.12,.20,smoothstep(0.,1.,uFill));
+      vec3 sun=vec3(-sin(phase)*cos(.30),-sin(phase)*sin(.30),cos(phase));
+      vLit=smoothstep(-.02,.58,dot(mn,sun))*smoothstep(-.10,.12,dot(mg,sun)); vAlb=aMoonN.w;
+      if(uFace>0.){
+        vec3 v=mg*aMoon.w*.5*uPx.x;
+        vec3 fw=uCamP+uCamF*(uPx.z-v.z)+uCamR*v.x+uCamU*(v.y+uPx.y);
+        float mf=sin(fk*3.14159), an=aRand.y*6.28318+mf*3.;
+        w=mix(w,fw,fk)+(uCamR*cos(an)+uCamU*sin(an)*.6+uCamF*(aRand.w-.5))*mf*(.25+aRand.z*.75);
+      }
+      vF=fk; vP=pk; vV=aFace.z; vFill=.5+aFace.y; vQ=aFace.xy; vHot+=(sin(fk*3.14159)+sin(pk*3.14159))*.6;
       vec4 mv=viewMatrix*vec4(w,1.);
       gl_Position=projectionMatrix*mv;
-      gl_PointSize=max(uSize*(.55+aRand.z*.9)*uScale/-mv.z,1.);
+      float ps=uSize*(.55+aRand.z*.9)*uScale/-mv.z, qs=aFace.w*uPortPx.w*2., ms=uDot*uPx.w*.5*(.62+.5*vLit);
+      gl_PointSize=max(mix(mix(ps,qs,pk),ms,fk),1.);
+      if(fk>.97&&mg.z<-.12)gl_Position=vec4(2.,2.,2.,1.);
+      if(fk<.03&&pk>.97&&aFace.w==0.)gl_Position=vec4(2.,2.,2.,1.);
     }`,
     fragmentShader: `
-    uniform float uPower; varying vec3 vL; varying float vHot,vR;
+    uniform float uPower,uFill,uShow,uTime; varying vec3 vL; varying float vHot,vR,vF,vP,vV,vFill,vLit,vAlb; varying vec2 vQ;
+    ${NOISE}
     void main(){
       vec2 q=gl_PointCoord*2.-1.; q.y=-q.y; float r=dot(q,q); if(r>1.)discard;
       vec3 n=vec3(q,sqrt(1.-r));
@@ -242,13 +292,31 @@ export function createScene(canvas, { initialShape, reduced }) {
       vec3 base=mix(vec3(.018,.036,.042),vec3(.62,.62,.57),pow(big,1.5)*key*1.1+.015);
       base+=vec3(1.,.36,.10)*pow(1.-n.z,2.)*.10;
       vec3 hot=mix(vec3(1.0,.20,.035),vec3(1.9,.72,.22),key)*(.45+vR*.9);
-      vec3 c=mix(base,hot,clamp(vHot,0.,1.));
-      gl_FragColor=vec4(c*(.12+.88*uPower),1.);
+      vec3 c=mix(base,hot,clamp(vHot,0.,1.))*(.12+.88*uPower);
+      if(vP>0.){
+        float em=smoothstep(.56,.76,vn(vec3(vQ*3.4,uTime*.16)));
+        vec3 pc=mix(vec3(.60,.61,.60),vec3(1.1,.27,.06),em)*(.035+vV*vV*.8);
+        c=mix(c,pc*smoothstep(1.,.45,r),vP);
+      }
+      if(vF>0.){
+        float warm=smoothstep(.30,1.,uFill);
+        vec3 tint=mix(vec3(.66,.67,.68),vec3(1.0,.27,.06),warm);
+        vec3 mc=tint*vLit*(.07+vAlb*vAlb*1.25)+vec3(.010,.016,.019)*(.5+vAlb*.6)*(1.-vLit);
+        c=mix(c,mc*smoothstep(1.,.40,r)*uShow,vF);
+      }
+      gl_FragColor=vec4(c,1.);
     }`,
   }));
   sculpture.frustumCulled = false; scene.add(sculpture);
 
-  let morphT = 0, morphing = false, auto = false;
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    uniforms: { uAlpha: { value: 0 }, uHalo: { value: new THREE.Color(0, 0, 0) } }, transparent: true, depthWrite: false,
+    vertexShader: `varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform float uAlpha;uniform vec3 uHalo;varying vec2 vU;void main(){float l=length(vU);gl_FragColor=vec4(vec3(.001,.0016,.002)+uHalo*exp(-max(l-.5,0.)*8.),smoothstep(1.,.35,l)*uAlpha);}`,
+  }));
+  veil.renderOrder = 5; veil.layers.set(1); camera.layers.enable(1); scene.add(veil);
+
+  let morphT = 0, morphing = false;
   function setShape(key) {
     const m = pu.uMorph.value;
     for (let i = 0; i < N; i++) {
@@ -276,7 +344,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   grade.uniforms.uTime = u.uTime;
   composer.addPass(grade);
 
-  const st = { reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0 };
+  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0 };
   const anchor = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const look = new THREE.Vector3(), hit = new THREE.Vector3();
   let W = 1, H = 1;
@@ -313,13 +381,17 @@ export function createScene(canvas, { initialShape, reduced }) {
     u.uPower.value = damp(u.uPower.value, st.entered ? 1 : st.reveal * 0.6, 2.2, dt);
 
     if (morphing) { morphT += dt / (reduced ? 0.4 : 1.9); pu.uMorph.value = Math.min(1, morphT); if (morphT >= 1) morphing = false; }
-    else if (!st.entered) pu.uMorph.value = st.reveal * 0.62;
-    else if (!auto) { const v = pu.uMorph.value + dt / 1.9; pu.uMorph.value = Math.min(1, v); if (v >= 1) auto = true; }
+    pu.uShow.value = Math.min(1, pu.uShow.value + dt / 0.9);
+    pu.uFill.value = st.entered ? 1 : st.hold;
+    st.moon += dt * (reduced ? 0 : 0.14 + st.hold * 0.5); pu.uMoonSpin.value = st.moon;
+    pu.uPort.value = clamp(pu.uPort.value + (st.aboutTarget ? 1 : -1) * dt / (reduced ? 0.4 : 1.9), 0, 1);
+    pu.uSway.value = reduced ? 0 : Math.sin(clock.t * 0.5) * 0.13 + st.cx * 0.16;
+    if (st.entered && pu.uFace.value > 0) pu.uFace.value = Math.max(0, pu.uFace.value - dt / (reduced ? 0.4 : 2.3));
 
     st.spin += dt * ((reduced ? 0.03 : 0.16) + st.kick * 2.2);
     pu.uSpin.value = st.spin; pu.uTilt.value = lerp(0.10, 0.50, st.about); pu.uGrow.value = lerp(1, 0.80, st.about);
-    const rv = clamp((st.reveal - 0.25) / 0.75, 0, 1);
-    rings.scale.setScalar(0.001 + rv); ringMat.opacity = tickMat.opacity = rv * (1 - st.about * 0.75);
+    const rv = clamp((0.75 - pu.uFace.value) / 0.75, 0, 1);
+    rings.scale.setScalar(0.001 + rv); ringMat.opacity = tickMat.opacity = rv * (1 - st.about);
     ringSet.forEach((g, i) => { g.rotation.z += dt * (0.05 + i * 0.03) * (i % 2 ? -1 : 1); g.rotation.y += dt * 0.03 * (i - 1); });
     grade.uniforms.uShift.value = st.kick * 0.05;
 
@@ -328,6 +400,21 @@ export function createScene(canvas, { initialShape, reduced }) {
     const az = st.cx * 0.10 * sway + st.about * 0.35;
     camera.position.set(Math.sin(az) * dist, lerp(1.1, 2.45, e) + st.about * 1.4 - st.cy * 0.35 * sway, Math.cos(az) * dist);
     look.set(0, lerp(2.2, portrait ? 2.9 : 3.25, e), 0); camera.lookAt(look); applyOffset(); camera.updateMatrixWorld();
+
+    camera.matrixWorld.extractBasis(pu.uCamR.value, pu.uCamU.value, pu.uCamF.value); pu.uCamF.value.negate(); pu.uCamP.value.copy(camera.position);
+    if (pu.uPort.value > 0) {
+      const D = camera.position.distanceTo(CENTER) * 0.6, px = (2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H, ph = portraitHeight(W, H);
+      pu.uPortPx.value.set(ph * px, 0, D, ph * dpr);
+    }
+    if (pu.uFace.value > 0) {
+      const D = camera.position.distanceTo(CENTER) * 0.6, px = (2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H, ph = faceHeight(W, H);
+      pu.uPx.value.set(ph * px, (0.5 - FACE_Y) * H * px, D, ph * dpr);
+      veil.position.copy(camera.position).addScaledVector(pu.uCamF.value, D + 0.4).addScaledVector(pu.uCamU.value, pu.uPx.value.y);
+      veil.quaternion.copy(camera.quaternion); veil.scale.setScalar(ph * px * 1.9);
+      const glow = pu.uFill.value ** 4 * 0.16; veil.material.uniforms.uHalo.value.setRGB(glow, glow * 0.34, glow * 0.1);
+      veil.material.uniforms.uAlpha.value = clamp((pu.uFace.value - 0.55) / 0.45, 0, 1) * 0.94;
+    }
+    veil.visible = pu.uFace.value > 0.55;
 
     if (st.pointer) { plane.normal.set(Math.sin(az), 0, Math.cos(az)); ray.setFromCamera({ x: st.mx, y: -st.my }, camera); if (ray.ray.intersectPlane(plane, hit)) pu.uMouse.value.lerp(hit, Math.min(1, dt * 8)); }
     pu.uPush.value = damp(pu.uPush.value, st.pointer && st.entered && !reduced ? 1 : 0, 3, dt);
@@ -340,7 +427,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   const api = {
     onFrame: null,
     start: () => requestAnimationFrame((t) => { clock.last = t; frame(t); }),
-    setHold: (v) => { st.revealTarget = v * 0.6; },
+    setHold: (v) => { st.hold = v; st.revealTarget = v * 0.6; },
     enter: () => { st.entered = true; },
     setProject: (key) => { setShape(key); st.kick = 1; },
     setAbout: (on) => { st.aboutTarget = on ? 1 : 0; },
