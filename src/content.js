@@ -21,7 +21,7 @@ export const site = {
     { label: 'Languages', items: ['C/C++, Python', 'JavaScript, TypeScript'] },
     { label: 'Frameworks', items: ['React, React Native, Expo', 'Redux Toolkit', 'PyTorch, scikit-learn'] },
     { label: 'AI tools', items: ['LLM APIs, RAG, Vector Search', 'Copilot, Cursor, Claude Code'] },
-    { label: 'Award', items: ['Departmental Award for Best Software Project'] },
+    { label: 'Award', items: ['Departmental Award for Best Software Project, IIT Delhi'] },
   ],
 };
 
