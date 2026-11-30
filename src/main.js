@@ -4,6 +4,7 @@ import './style.css';
 import { site, projects } from './content.js';
 import { createScene, faceHeight } from './scene.js';
 import { createSound } from './sound.js';
+import { choices, firstAvatar, shuffleAvatar, avatarCode, installLine, buildAvatar } from './avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -42,6 +43,17 @@ $('#app').innerHTML = `
         <button class="view" data-open>→ View project</button>
         <button class="m-step" data-step="1" aria-label="Next project">›</button>
       </div>
+      <button class="view make" data-studio="open" hidden>→ Make your own</button>
+    </section>
+    <section class="studio" aria-label="Avatar maker" inert>
+      <header><h2>Make your own</h2><button class="box" data-studio="close">Done</button></header>
+      <div class="rows">${choices.map((c) => `<div class="row" data-row="${c.key}" role="group" aria-label="${c.label}"><span class="dim">${c.label}</span><div>${c.swatches
+        ? c.swatches.map((v, i) => `<button class="swatch" style="--c:${v}" data-opt="${c.key}" data-val="${v}" aria-label="${c.label} color ${i + 1}"></button>`).join('')
+        : c.values.map(([v, t]) => `<button class="chip" data-opt="${c.key}" data-val="${v}">${t}</button>`).join('')}</div></div>`).join('')}
+        <pre tabindex="0" aria-label="React Native code"></pre>
+        <p class="note dim">3D preview. The package draws a flat SVG in its own style.<br>${installLine}</p>
+      </div>
+      <footer><button class="box" data-studio="shuffle">Shuffle</button><button class="box" data-studio="copy">Copy code</button></footer>
     </section>
   </main>
 
@@ -124,13 +136,14 @@ function paint() {
   setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
+  $('.make').hidden = !(p.demo && scene);
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
 function navigate(v, i, mode) {
   i = (i + projects.length) % projects.length;
   const turned = v !== view, moved = i !== index;
   if (!turned && !moved) return;
-  letGo(null, true); document.body.classList.remove('can-grab');
+  letGo(null, true); document.body.classList.remove('can-grab'); if (studio) setStudio(false, true);
   view = v; index = i;
   const on = v === 'about';
   if (turned) {
@@ -149,6 +162,25 @@ const go = (i) => navigate('work', i, view === 'work' ? 'replaceState' : 'pushSt
 const setView = (v) => navigate(v, index, 'pushState');
 function markSound() { $$('[data-sound]').forEach((b) => { b.textContent = `Sound ${sound.on ? 'on' : 'off'}`; }); }
 markSound(); sound.start();
+let studio = false, avatar = { ...firstAvatar };
+function paintAvatar(animate = true) {
+  $$('.studio [data-opt]').forEach((b) => b.setAttribute('aria-pressed', avatar[b.dataset.opt] === b.dataset.val));
+  $('[data-row="hairColor"]').hidden = avatar.hatStyle !== 'none'; $('[data-row="hatColor"]').hidden = avatar.hatStyle === 'none';
+  $('.studio pre').textContent = avatarCode(avatar);
+  if (animate) scene?.setAvatar((n) => buildAvatar(n, avatar));
+}
+function setStudio(on, leaving = false) {
+  studio = on; document.body.classList.toggle('in-studio', on);
+  $('.studio').inert = !on; label.inert = on; scene?.setStudio(on);
+  if (on) { paintAvatar(); sound.move(index); $('[data-studio="close"]').focus({ preventScroll: true }); }
+  else if (!leaving) $('.make').focus({ preventScroll: true });
+}
+async function copyAvatar(b) {
+  const pre = $('.studio pre');
+  try { await navigator.clipboard.writeText(avatarCode(avatar)); b.textContent = 'Copied'; }
+  catch { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); pre.scrollIntoView({ block: 'nearest' }); b.textContent = 'Selected below'; }
+  setTimeout(() => (b.textContent = 'Copy code'), 1800);
+}
 function markNav() { $$('nav [data-view]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.view === view)); }
 addEventListener('popstate', () => {
   const r = route();
@@ -171,6 +203,14 @@ document.addEventListener('click', async (e) => {
   const d = b.dataset;
   if ('sound' in d) { sound.toggle(); markSound(); return; }
   if (!entered) return;
+  if (d.studio === 'open' || d.studio === 'close') return setStudio(d.studio === 'open');
+  if (d.studio === 'copy') return copyAvatar(b);
+  if (d.studio === 'shuffle') { avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
+  if (d.opt) {
+    if (avatar[d.opt] === d.val && !(d.opt.startsWith('hair') && avatar.hatStyle !== 'none')) return;
+    avatar = { ...avatar, [d.opt]: d.val }; if (d.opt === 'hairStyle') avatar.hatStyle = 'none';
+    sound.tick([...b.parentNode.children].indexOf(b)); return paintAvatar();
+  }
   if (d.view) setView(d.view);
   else if (d.go) go(+d.go);
   else if (d.step) go(index + +d.step);
@@ -188,15 +228,15 @@ about.addEventListener('scroll', () => { document.body.classList.toggle('has-rea
 
 let wheelLock = 0, wheelSum = 0;
 addEventListener('wheel', (e) => {
-  if (!entered || view !== 'work' || panel.open) return;
+  if (!entered || view !== 'work' || panel.open || studio) return;
   const now = performance.now(); if (now < wheelLock) return;
   wheelSum += e.deltaY; if (Math.abs(wheelSum) < 60) return;
   go(index + Math.sign(wheelSum)); wheelSum = 0; wheelLock = now + 1100;
 }, { passive: true });
 addEventListener('keydown', (e) => {
   if (!entered || panel.open) return;
-  if (e.key === 'Escape') return setView('work');
-  if (view !== 'work') return;
+  if (e.key === 'Escape') return studio ? setStudio(false) : setView('work');
+  if (view !== 'work' || studio) return;
   if (['ArrowDown', 'ArrowRight'].includes(e.key)) go(index + 1);
   if (['ArrowUp', 'ArrowLeft'].includes(e.key)) go(index - 1);
 });
@@ -233,7 +273,7 @@ addEventListener('blur', () => letGo(null, true));
 let touch = null;
 addEventListener('touchstart', (e) => { touch = grab ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
 addEventListener('touchend', (e) => {
-  if (!touch || !entered || view !== 'work' || panel.open) return;
+  if (!touch || !entered || view !== 'work' || panel.open || studio) return;
   const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1]; touch = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(index - Math.sign(dx));
 });
@@ -249,7 +289,7 @@ const tick = () => ($('time').textContent = fmt.format(new Date())); tick(); set
 
 const path = $('.leader path'), dot = $('.leader rect');
 function drawLeader() {
-  if (!entered || view !== 'work' || innerWidth < 768) return;
+  if (!entered || view !== 'work' || innerWidth < 768 || studio) return;
   const a = scene.anchor(), r = label.getBoundingClientRect(), y = r.top + r.height * 0.5, x = r.left - 14;
   const bend = Math.min(x - 24, a.x + Math.abs(a.y - y) * 0.9 + 20);
   path.setAttribute('d', `M${a.x} ${a.y}L${bend} ${y}L${x} ${y}`);

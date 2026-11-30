@@ -39,6 +39,6 @@ export const projects = [
     summary: 'Fine-tuned Deformable DETR on Foggy Cityscapes, starting from a 17.6% mAP baseline. Full fine-tuning cut training loss by 17% over 25 epochs, beating encoder-only and decoder-only tuning.', url: '' },
   { title: 'CTR Prediction', type: 'Machine learning', year: '', shape: 'slabs', color: '#43aa8b', role: '', stack: ['scikit-learn'],
     summary: 'A click-through rate prediction pipeline on 40M+ ad impressions, covering feature hashing, training and batch inference. It reached a ROC-AUC of 0.725.', url: '' },
-  { title: 'SVG Avatar', type: 'NPM package', year: '', shape: 'avatar', color: '#cb3837', role: '', stack: ['React Native', 'NPM'],
+  { title: 'SVG Avatar', type: 'NPM package', year: '', shape: 'avatar', demo: 'avatar', color: '#cb3837', role: '', stack: ['React Native', 'NPM'],
     summary: 'A React Native package for customizable SVG avatars that simplifies avatar rendering in mobile apps. Published on NPM with 1K+ downloads.', url: 'https://www.npmjs.com/package/rn-svg-avatar' },
 ];
