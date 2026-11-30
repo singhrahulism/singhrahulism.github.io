@@ -4,6 +4,7 @@ import './style.css';
 import { site, projects } from './content.js';
 import { createScene, faceHeight } from './scene.js';
 import { createSound } from './sound.js';
+import { objects } from './street.js';
 import { choices, firstAvatar, shuffleAvatar, avatarCode, installLine, buildAvatar } from './avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,7 +46,7 @@ $('#app').innerHTML = `
       </div>
       <button class="view make" data-studio="open" hidden>→ Make your own</button>
     </section>
-    <section class="studio" aria-label="Avatar maker" inert>
+    <section class="studio" data-demo="avatar" aria-label="Avatar maker" inert>
       <header><h2>Make your own</h2><button class="box" data-studio="close">Done</button></header>
       <div class="rows">${choices.map((c) => `<div class="row" data-row="${c.key}" role="group" aria-label="${c.label}"><span class="dim">${c.label}</span><div>${c.swatches
         ? c.swatches.map((v, i) => `<button class="swatch" style="--c:${v}" data-opt="${c.key}" data-val="${v}" aria-label="${c.label} color ${i + 1}"></button>`).join('')
@@ -55,6 +56,14 @@ $('#app').innerHTML = `
       </div>
       <footer><button class="box" data-studio="shuffle">Shuffle</button><button class="box" data-studio="copy">Copy code</button></footer>
     </section>
+    <section class="studio fog" data-demo="fog" aria-label="Clear the fog" inert>
+      <header><h2>Clear the fog</h2><button class="box" data-studio="close">Done</button></header>
+      <p class="sum">${matchMedia('(hover: none)').matches ? 'Drag' : 'Move'} across the street to find what is hiding in it.</p>
+      <ol class="found">${objects.map((o, i) => `<li><button data-find="${i}"><i></i><span>Hidden</span></button></li>`).join('')}</ol>
+      <p class="note dim"><span data-count aria-live="polite"></span><br>An illustration of the task, not live model output.</p>
+      <footer><button class="box" data-studio="refog">Fog again</button></footer>
+    </section>
+    <div class="dets" aria-hidden="true">${objects.map((o) => `<div class="det"><i></i><b>${o}</b></div>`).join('')}</div>
   </main>
 
   <section class="about" aria-label="About" tabindex="-1" inert>
@@ -136,7 +145,7 @@ function paint() {
   setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
-  $('.make').hidden = !(p.demo && scene);
+  $('.make').hidden = !(p.demo && scene); $('.make').textContent = p.demo === 'fog' ? '→ Clear the fog' : '→ Make your own';
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
 function navigate(v, i, mode) {
@@ -162,7 +171,7 @@ const go = (i) => navigate('work', i, view === 'work' ? 'replaceState' : 'pushSt
 const setView = (v) => navigate(v, index, 'pushState');
 function markSound() { $$('[data-sound]').forEach((b) => { b.textContent = `Sound ${sound.on ? 'on' : 'off'}`; }); }
 markSound(); sound.start();
-let studio = false, avatar = { ...firstAvatar };
+let studio = null, avatar = { ...firstAvatar };
 function paintAvatar(animate = true) {
   $$('.studio [data-opt]').forEach((b) => b.setAttribute('aria-pressed', avatar[b.dataset.opt] === b.dataset.val));
   $('[data-row="hairColor"]').hidden = avatar.hatStyle !== 'none'; $('[data-row="hatColor"]').hidden = avatar.hatStyle === 'none';
@@ -170,10 +179,31 @@ function paintAvatar(animate = true) {
   if (animate) scene?.setAvatar((n) => buildAvatar(n, avatar));
 }
 function setStudio(on, leaving = false) {
-  studio = on; document.body.classList.toggle('in-studio', on);
-  $('.studio').inert = !on; label.inert = on; scene?.setStudio(on);
-  if (on) { paintAvatar(); sound.move(index); $('[data-studio="close"]').focus({ preventScroll: true }); }
-  else if (!leaving) $('.make').focus({ preventScroll: true });
+  const was = studio; studio = on ? projects[index].demo : null;
+  document.body.classList.toggle('in-studio', on); document.body.classList.toggle('in-fog', studio === 'fog');
+  $$('.studio').forEach((s) => { const open = s.dataset.demo === studio; s.classList.toggle('open', open); s.inert = !open; });
+  label.inert = on; scene?.setStudio(on);
+  if (was === 'fog') { scene.setFog(false); if (!leaving) scene.setProject(projects[index].shape); }
+  if (on) {
+    if (studio === 'fog') { scene.setFog(true); paintFog(); } else paintAvatar();
+    sound.move(index); $('.studio.open [data-studio="close"]').focus({ preventScroll: true });
+  } else if (!leaving) $('.make').focus({ preventScroll: true });
+}
+const found = new Set();
+function paintFog(reset = true) {
+  if (reset) found.clear();
+  $$('[data-find]').forEach((b, i) => { b.classList.toggle('on', found.has(i)); b.setAttribute('aria-label', found.has(i) ? `${objects[i]}, found` : `Hidden object ${i + 1}, reveal`); b.lastChild.textContent = found.has(i) ? objects[i] : 'Hidden'; });
+  $('[data-count]').textContent = found.size === objects.length ? 'All found. The fog is clear.' : `${found.size} of ${objects.length} found`;
+}
+function drawBoxes() {
+  const on = studio === 'fog';
+  if (!on) return;
+  const r = scene.boxes();
+  $$('.det').forEach((d, i) => {
+    const b = r[i], grow = (1 - b.seen) * 14;
+    d.classList.toggle('on', b.seen === 1); d.style.opacity = b.seen < 0.04 ? 0 : 0.25 + b.seen * 0.75;
+    d.style.transform = `translate(${b.x - grow}px, ${b.y - grow}px)`; d.style.width = `${b.w + grow * 2}px`; d.style.height = `${b.h + grow * 2}px`;
+  });
 }
 async function copyAvatar(b) {
   const pre = $('.studio pre');
@@ -206,6 +236,8 @@ document.addEventListener('click', async (e) => {
   if (d.studio === 'open' || d.studio === 'close') return setStudio(d.studio === 'open');
   if (d.studio === 'copy') return copyAvatar(b);
   if (d.studio === 'shuffle') { avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
+  if (d.studio === 'refog') { scene.refog(); sound.gather(index); return paintFog(); }
+  if (d.find) return scene.reveal(+d.find);
   if (d.opt) {
     if (avatar[d.opt] === d.val && !(d.opt.startsWith('hair') && avatar.hatStyle !== 'none')) return;
     avatar = { ...avatar, [d.opt]: d.val }; if (d.opt === 'hairStyle') avatar.hatStyle = 'none';
@@ -248,8 +280,11 @@ function letGo(e, cancelled) {
   if (g.kept) sound.gather(index);
   else if (!cancelled && !g.moved && scene.burst(g.x, g.y, false)) sound.burst(index);
 }
+function lens(e, on) { scene.setPointer(e.clientX, e.clientY, on); scene.scan(e.clientX, e.clientY, on); }
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) stage.addEventListener(t, (e) => { if (studio === 'fog' && (e.pointerType !== 'mouse' || t === 'pointerleave')) lens(e, false); });
 stage.addEventListener('pointerdown', (e) => {
   wasGrab = false;
+  if (studio === 'fog') { if (!e.button) { stage.setPointerCapture?.(e.pointerId); lens(e, true); } return; }
   if (grab || e.button || !entered || view !== 'work' || panel.open || !scene?.touches(e.clientX, e.clientY)) return;
   wasGrab = true;
   const g = grab = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, moved: false, kept: false, timer: 0 };
@@ -258,6 +293,7 @@ stage.addEventListener('pointerdown', (e) => {
   g.timer = setTimeout(() => { if (grab === g && !g.moved && scene.burst(g.x, g.y, true)) { g.kept = true; sound.burst(index); } }, 260);
 });
 stage.addEventListener('pointermove', (e) => {
+  if (studio === 'fog') return lens(e, true);
   if (!grab) { if (e.pointerType === 'mouse') document.body.classList.toggle('can-grab', entered && view === 'work' && !!scene?.touches(e.clientX, e.clientY)); return; }
   if (e.pointerId !== grab.id) return;
   if (!grab.moved && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) > 6) { grab.moved = true; clearTimeout(grab.timer); }
@@ -280,7 +316,7 @@ addEventListener('touchend', (e) => {
 
 const xy = $('[data-xy]');
 addEventListener('pointermove', (e) => {
-  scene?.setPointer(e.clientX, e.clientY, e.pointerType === 'mouse');
+  if (studio !== 'fog') scene?.setPointer(e.clientX, e.clientY, e.pointerType === 'mouse');
   xy.textContent = `X ${(e.clientX / innerWidth).toFixed(3)} · Y ${(e.clientY / innerHeight).toFixed(3)}`;
 });
 document.documentElement.addEventListener('pointerleave', () => scene?.setPointer(innerWidth / 2, innerHeight / 2, false));
@@ -326,4 +362,5 @@ addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip,
 addEventListener('keyup', () => (held = false));
 $('.hold')?.addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
 
-if (scene) { scene.onFrame = () => { drawLeader(); sound.spin(scene.speed()); }; scene.start(); }
+if (scene) { scene.onSeen = (i) => { found.add(i); paintFog(false); sound.tick(i); if (found.size === objects.length) sound.gather(index); };
+  scene.onFrame = () => { drawLeader(); drawBoxes(); sound.spin(scene.speed()); }; scene.start(); }

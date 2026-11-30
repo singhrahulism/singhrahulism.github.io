@@ -35,7 +35,7 @@ export const projects = [
     url: 'https://play.google.com/store/apps/details?id=com.nearyindia.app&hl=en_IN' },
   { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', color: '#4cc9f0', role: '', stack: ['RAG', 'Vector search'],
     summary: 'A decentralized data exchange platform with secure login, proposal negotiation and agreements. I added chat for each proposal and tried out RAG with vector search to help match proposals.', url: '' },
-  { title: 'Object Detection', type: 'Computer vision', year: '', shape: 'hourglass', color: '#ffd23f', role: '', stack: ['PyTorch', 'Deformable DETR', 'Grounding DINO'],
+  { title: 'Object Detection', type: 'Computer vision', year: '', shape: 'hourglass', demo: 'fog', color: '#ffd23f', role: '', stack: ['PyTorch', 'Deformable DETR', 'Grounding DINO'],
     summary: 'Fine-tuned Deformable DETR on Foggy Cityscapes, starting from a 17.6% mAP baseline. Full fine-tuning cut training loss by 17% over 25 epochs, beating encoder-only and decoder-only tuning.', url: '' },
   { title: 'CTR Prediction', type: 'Machine learning', year: '', shape: 'slabs', color: '#43aa8b', role: '', stack: ['scikit-learn'],
     summary: 'A click-through rate prediction pipeline on 40M+ ad impressions, covering feature hashing, training and batch inference. It reached a ROC-AUC of 0.725.', url: '' },
