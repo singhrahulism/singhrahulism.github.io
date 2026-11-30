@@ -66,6 +66,7 @@ $('#app').innerHTML = `
   <button class="scroll-hint" data-more>Scroll down <i aria-hidden="true">↓</i></button>
 
   <button class="snd" data-sound></button>
+  <p class="play-hint dim" aria-hidden="true">Drag to spin${reduced ? '' : ' · Press to burst'}</p>
 
   <footer class="bottom"><span data-xy>X 0.500 · Y 0.500</span><span><time></time> <span class="dim">${esc(site.place)}</span></span></footer>
 </div>
@@ -129,6 +130,7 @@ function navigate(v, i, mode) {
   i = (i + projects.length) % projects.length;
   const turned = v !== view, moved = i !== index;
   if (!turned && !moved) return;
+  letGo(null, true); document.body.classList.remove('can-grab');
   view = v; index = i;
   const on = v === 'about';
   if (turned) {
@@ -198,8 +200,38 @@ addEventListener('keydown', (e) => {
   if (['ArrowDown', 'ArrowRight'].includes(e.key)) go(index + 1);
   if (['ArrowUp', 'ArrowLeft'].includes(e.key)) go(index - 1);
 });
+const stage = $('#stage');
+let grab = null, wasGrab = false;
+function letGo(e, cancelled) {
+  if (!grab || (e && e.pointerId !== grab.id)) return;
+  const g = grab; grab = null; clearTimeout(g.timer); document.body.classList.remove('grabbing'); scene.release();
+  if (g.kept) sound.gather(index);
+  else if (!cancelled && !g.moved && scene.burst(g.x, g.y, false)) sound.burst(index);
+}
+stage.addEventListener('pointerdown', (e) => {
+  wasGrab = false;
+  if (grab || e.button || !entered || view !== 'work' || panel.open || !scene?.touches(e.clientX, e.clientY)) return;
+  wasGrab = true;
+  const g = grab = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, moved: false, kept: false, timer: 0 };
+  try { stage.setPointerCapture(e.pointerId); } catch { g.id = e.pointerId; }
+  scene.grab(); document.body.classList.add('grabbing', 'has-played');
+  g.timer = setTimeout(() => { if (grab === g && !g.moved && scene.burst(g.x, g.y, true)) { g.kept = true; sound.burst(index); } }, 260);
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!grab) { if (e.pointerType === 'mouse') document.body.classList.toggle('can-grab', entered && view === 'work' && !!scene?.touches(e.clientX, e.clientY)); return; }
+  if (e.pointerId !== grab.id) return;
+  if (!grab.moved && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) > 6) { grab.moved = true; clearTimeout(grab.timer); }
+  if (!grab.moved) return;
+  scene.drag(e.clientX - grab.x, e.clientY - grab.y, Math.max(0.008, (e.timeStamp - grab.t) / 1000));
+  grab.x = e.clientX; grab.y = e.clientY; grab.t = e.timeStamp;
+});
+stage.addEventListener('pointerup', (e) => letGo(e, false));
+stage.addEventListener('pointercancel', (e) => letGo(e, true));
+stage.addEventListener('lostpointercapture', (e) => letGo(e, true));
+stage.addEventListener('contextmenu', (e) => { if (wasGrab) e.preventDefault(); });
+addEventListener('blur', () => letGo(null, true));
 let touch = null;
-addEventListener('touchstart', (e) => { touch = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+addEventListener('touchstart', (e) => { touch = grab ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
 addEventListener('touchend', (e) => {
   if (!touch || !entered || view !== 'work' || panel.open) return;
   const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1]; touch = null;
@@ -254,4 +286,4 @@ addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip,
 addEventListener('keyup', () => (held = false));
 $('.hold')?.addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
 
-if (scene) { scene.onFrame = drawLeader; scene.start(); }
+if (scene) { scene.onFrame = () => { drawLeader(); sound.spin(scene.speed()); }; scene.start(); }

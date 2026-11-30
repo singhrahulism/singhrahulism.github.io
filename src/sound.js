@@ -5,7 +5,7 @@ const NOTES = [220, 261.63, 293.66, 329.63, 392];
 
 export function createSound() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  let on = load(), ctx = null, master, wet, noise, bed, bedTone, rise, riseTone, riseOscs, pendingSwell = 0, sleep = 0, wasLive = false;
+  let on = load(), ctx = null, master, wet, noise, bed, bedTone, rise, riseTone, riseOscs, rub, rubTone, rubbed = 0, pendingSwell = 0, sleep = 0, wasLive = false;
   const st = { hold: 0, entered: false, about: false };
 
   const live = () => on && ctx && ctx.state === 'running';
@@ -29,6 +29,9 @@ export function createSound() {
     [[55, 0.5], [110, 0.34], [164.8, 0.26], [220, 0.18]].forEach(([f, g], i) => { const v = node(g, bedTone); osc('triangle', f, v, -4); osc('triangle', f, v, 5 + i); });
     const air = ctx.createBufferSource(); air.buffer = noise; air.loop = true; air.connect(lowpass(300, node(0.1, bed))); air.start();
     osc('sine', 0.07, node(90, bedTone.frequency));
+
+    rub = node(0, master, wet); rubTone = ctx.createBiquadFilter(); rubTone.type = 'bandpass'; rubTone.frequency.value = 300; rubTone.Q.value = 1.2; rubTone.connect(rub);
+    const grit = ctx.createBufferSource(); grit.buffer = noise; grit.loop = true; grit.connect(rubTone); grit.start();
 
     rise = node(0, master, wet); riseTone = lowpass(200, rise);
     riseOscs = [osc('sawtooth', 73.4, riseTone, -7), osc('sawtooth', 73.4, riseTone, 7), osc('triangle', 146.8, riseTone)];
@@ -89,6 +92,19 @@ export function createSound() {
     hold(v) { if (v === st.hold) return; st.hold = v; hold(); },
     enter() { st.entered = true; mix(); if (live()) swell(); else pendingSwell = performance.now() + 2500; },
     about(v) { st.about = v; mix(); },
+    spin(v) {
+      v = Math.min(1, v / 7); if (Math.abs(v - rubbed) < 0.01 || !live()) return;
+      rubbed = v; glide(rub.gain, v < 0.03 ? 0 : v * 0.11, 0.08); glide(rubTone.frequency, 260 + v * 900, 0.08);
+    },
+    burst(i) {
+      if (!live()) return;
+      const f = NOTES[i % NOTES.length], t = ctx.currentTime, g = node(0, master, wet), o = osc('sine', 130, g);
+      o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.35);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.stop(t + 0.65); o.onended = () => g.disconnect();
+      whoosh(0.12, 2200, 320, 0.8);
+      [2, 3, 4, 5].forEach((m, k) => tone(f * m, 0.028 - k * 0.004, 1.1, 0.03 + k * 0.06));
+    },
+    gather(i) { if (!live()) return; whoosh(0.07, 280, 1500, 1.1); tone(NOTES[i % NOTES.length], 0.06, 1.6, 0.55); },
     move(i) { if (!live()) return; whoosh(0.07, 260, 1300, 0.9); tone(NOTES[i % NOTES.length], 0.07, 1.8, 0.08); tone(NOTES[i % NOTES.length] * 1.5, 0.03, 1.6, 0.16); },
   };
   return api;
