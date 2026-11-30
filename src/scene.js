@@ -50,7 +50,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const STONE_FRAG = `
-uniform float uTime,uReveal,uDim,uPower; uniform vec3 uCenter,uGlow;
+uniform float uTime,uReveal,uDim,uPower; uniform vec3 uCenter,uGlow,uSoft;
 varying vec3 vP; varying vec3 vN;
 ${NOISE}
 void main(){
@@ -66,7 +66,7 @@ void main(){
   vec3 c=stone*uGlow*max(dot(n,d/l),0.)*uPower*20./(6.+l*l);
   float up=exp(-max(vP.y,0.)*.62);
   float pool=.35+.65*smoothstep(.25,.75,vn(vec3(vP.xz*.5,3.)));
-  c+=stone*vec3(1.,.40,.15)*up*pool*(1.-abs(n.y))*4.0;
+  c+=stone*uSoft*up*pool*(1.-abs(n.y))*4.0;
   c+=stone*vec3(.17,.34,.40)*(max(n.y,0.)*1.1+.14+.22*smoothstep(0.,9.,vP.y));
   c+=stone*vec3(.5,.75,.8)*max(dot(n,normalize(vec3(-.6,.7,.3))),0.)*smoothstep(1.,8.,vP.y)*1.2;
   float dist=length(cameraPosition-vP);
@@ -77,7 +77,7 @@ void main(){
   float shown=smoothstep(e,e-2.5,r);
   float edge=exp(-pow((r-e)*1.1,2.))*step(.005,uReveal)*step(uReveal,.995);
   float g=1.-smoothstep(0.,.035,abs(fract(vP.y*.9)-.5));
-  c=mix(vec3(.02,.045,.05)*g*.25*smoothstep(.0,.12,uReveal),c,shown)+vec3(1.,.42,.16)*edge*(.02+g*.8);
+  c=mix(vec3(.02,.045,.05)*g*.25*smoothstep(.0,.12,uReveal),c,shown)+uSoft*edge*(.02+g*.8);
   gl_FragColor=vec4(c*uDim,1.);
 }`;
 
@@ -89,7 +89,7 @@ const FLOOR = {
   uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vP;
   void main(){vUv=textureMatrix*vec4(position,1.);vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader: `
-  uniform sampler2D tDiffuse; uniform float uTime,uReveal,uDim,uPower; uniform vec3 uCenter,uGlow; varying vec4 vUv; varying vec3 vP;
+  uniform sampler2D tDiffuse; uniform float uTime,uReveal,uDim,uPower; uniform vec3 uCenter,uGlow,uSoft; varying vec4 vUv; varying vec3 vP;
   ${NOISE}
   void main(){
     float wet=smoothstep(.36,.60,fbm(vec3(vP.xz*.42,1.)));
@@ -112,16 +112,26 @@ const FLOOR = {
     vec3 c=stone*uGlow*uPower*24.*(d.y/sqrt(l2))/(5.+l2)+stone*vec3(.10,.22,.26);
     c*=mix(1.,.4,wet); c+=refl*fr*mix(.35,1.25,wet);
     float rim=exp(-pow((rad-2.82)*16.,2.));
-    c+=vec3(1.,.40,.13)*rim*.55*uPower;
+    c+=uSoft*rim*.55*uPower;
     float dist=length(cameraPosition-vP);
     c=mix(c,vec3(.006,.012,.014),1.-exp(-pow(dist*.044,2.4)));
     float r=rad*.8+fbm(vP*.6)*3.,e=uReveal*30.-3.;
     float shown=smoothstep(e,e-2.5,r),edge=exp(-pow((r-e)*1.1,2.))*step(.005,uReveal)*step(uReveal,.995);
     vec2 q=fract(vP.xz*3.)-.5; float dots=smoothstep(.13,.05,length(q))*exp(-rad*.17)*(.35+.65*vn(vec3(vP.xz*.6,uTime*.4)));
-    c=mix(vec3(.16,.22,.22)*dots,c,shown)+vec3(1.,.42,.16)*edge*(.02+dots*2.);
+    c=mix(vec3(.16,.22,.22)*dots,c,shown)+uSoft*edge*(.02+dots*2.);
     gl_FragColor=vec4(c*uDim,1.);
   }`,
 };
+
+const ORANGE = { soft: [1, 0.4, 0.15], hotA: [1, 0.2, 0.035], hotB: [1.9, 0.72, 0.22], glow: [1, 0.72, 0.52], ring: [0.2, 0.14, 0.09] };
+function palette(hex, isDefault) {
+  if (isDefault) return ORANGE;
+  const c = new THREE.Color(hex), k = Math.max(c.r, c.g, c.b) ** 0.6, n = [c.r / k, c.g / k, c.b / k], grey = 0.3 * n[0] + 0.5 * n[1] + 0.2 * n[2];
+  return {
+    soft: n.map((v) => v * 0.78 + grey * 0.14), hotA: n.map((v) => v * 0.55), hotB: n.map((v) => v * 1.25 + 0.03),
+    glow: n.map((v) => 0.62 + v * 0.38), ring: n.map((v) => 0.06 + v * 0.13),
+  };
+}
 
 export function createScene(canvas, { initialShape, reduced }) {
   const small = Math.min(innerWidth, innerHeight) < 600;
@@ -137,6 +147,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   const u = {
     uTime: { value: 0 }, uReveal: { value: 0 }, uDim: { value: 1 }, uPower: { value: 0 },
     uCenter: { value: CENTER }, uGlow: { value: new THREE.Color(1.0, 0.72, 0.52) },
+    uSoft: { value: new THREE.Color(1.0, 0.40, 0.15) }, uHotA: { value: new THREE.Color(1.0, 0.20, 0.035) }, uHotB: { value: new THREE.Color(1.9, 0.72, 0.22) },
   };
   const stone = new THREE.ShaderMaterial({ uniforms: u, vertexShader: STONE_VERT, fragmentShader: STONE_FRAG, side: THREE.DoubleSide });
 
@@ -170,7 +181,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   lip.rotation.x = Math.PI / 2; lip.position.y = 0.05; scene.add(lip);
 
   const floor = new Reflector(new THREE.CircleGeometry(19, 64), { shader: FLOOR, clipBias: 0.003, textureWidth: 1024, textureHeight: 640, multisample: 0 });
-  for (const k of ['uTime', 'uReveal', 'uDim', 'uPower', 'uGlow', 'uCenter']) floor.material.uniforms[k] = u[k];
+  for (const k of ['uTime', 'uReveal', 'uDim', 'uPower', 'uGlow', 'uSoft', 'uCenter']) floor.material.uniforms[k] = u[k];
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
   const rings = new THREE.Group(); rings.position.copy(CENTER); scene.add(rings);
@@ -282,7 +293,7 @@ export function createScene(canvas, { initialShape, reduced }) {
       if(fk<.03&&pk>.97&&aFace.w==0.)gl_Position=vec4(2.,2.,2.,1.);
     }`,
     fragmentShader: `
-    uniform float uPower,uFill,uShow,uTime; varying vec3 vL; varying float vHot,vR,vF,vP,vV,vFill,vLit,vAlb; varying vec2 vQ;
+    uniform float uPower,uFill,uShow,uTime; uniform vec3 uSoft,uHotA,uHotB; varying vec3 vL; varying float vHot,vR,vF,vP,vV,vFill,vLit,vAlb; varying vec2 vQ;
     ${NOISE}
     void main(){
       vec2 q=gl_PointCoord*2.-1.; q.y=-q.y; float r=dot(q,q); if(r>1.)discard;
@@ -290,8 +301,8 @@ export function createScene(canvas, { initialShape, reduced }) {
       float key=max(dot(n,normalize(vec3(-.45,.8,.45))),0.);
       float big=smoothstep(-2.,2.,vL.y*.9-vL.x*.5+vL.z*.6);
       vec3 base=mix(vec3(.018,.036,.042),vec3(.62,.62,.57),pow(big,1.5)*key*1.1+.015);
-      base+=vec3(1.,.36,.10)*pow(1.-n.z,2.)*.10;
-      vec3 hot=mix(vec3(1.0,.20,.035),vec3(1.9,.72,.22),key)*(.45+vR*.9);
+      base+=uSoft*pow(1.-n.z,2.)*.10;
+      vec3 hot=mix(uHotA,uHotB,key)*(.45+vR*.9);
       vec3 c=mix(base,hot,clamp(vHot,0.,1.))*(.12+.88*uPower);
       if(vP>0.){
         float em=smoothstep(.56,.76,vn(vec3(vQ*3.4,uTime*.16)));
@@ -345,6 +356,8 @@ export function createScene(canvas, { initialShape, reduced }) {
   composer.addPass(grade);
 
   const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0 };
+  let target = ORANGE;
+  const ease = (color, to, k) => { color.r += (to[0] - color.r) * k; color.g += (to[1] - color.g) * k; color.b += (to[2] - color.b) * k; };
   const anchor = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const look = new THREE.Vector3(), hit = new THREE.Vector3();
   let W = 1, H = 1;
@@ -381,6 +394,9 @@ export function createScene(canvas, { initialShape, reduced }) {
     u.uPower.value = damp(u.uPower.value, st.entered ? 1 : st.reveal * 0.6, 2.2, dt);
 
     if (morphing) { morphT += dt / (reduced ? 0.4 : 1.9); pu.uMorph.value = Math.min(1, morphT); if (morphT >= 1) morphing = false; }
+    const ck = 1 - Math.exp(-2.6 * dt);
+    ease(u.uSoft.value, target.soft, ck); ease(u.uHotA.value, target.hotA, ck); ease(u.uHotB.value, target.hotB, ck); ease(u.uGlow.value, target.glow, ck);
+    ease(ringMat.color, target.ring, ck); tickMat.color.copy(ringMat.color).multiplyScalar(1.45);
     pu.uShow.value = Math.min(1, pu.uShow.value + dt / 0.9);
     pu.uFill.value = st.entered ? 1 : st.hold;
     st.moon += dt * (reduced ? 0 : 0.14 + st.hold * 0.5); pu.uMoonSpin.value = st.moon;
@@ -426,6 +442,7 @@ export function createScene(canvas, { initialShape, reduced }) {
 
   const api = {
     onFrame: null,
+    setAccent: (hex, isDefault) => { target = palette(hex, isDefault); },
     start: () => requestAnimationFrame((t) => { clock.last = t; frame(t); }),
     setHold: (v) => { st.hold = v; st.revealTarget = v * 0.6; },
     enter: () => { st.entered = true; },

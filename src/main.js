@@ -94,8 +94,15 @@ function decode(el, text) {
   jobs.set(el, requestAnimationFrame(run));
 }
 
+function setAccent() {
+  const own = view === 'work' && projects[index].color, hex = own || site.accent, [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--on-accent', r * 0.3 + g * 0.59 + b * 0.11 < 115 ? '#fff' : '#0a0604');
+  scene?.setAccent(hex, !own);
+}
 function paint() {
   const p = projects[index];
+  setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
