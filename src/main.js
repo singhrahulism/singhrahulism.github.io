@@ -414,9 +414,8 @@ async function askPigeon(question, typed) {
   if (!typed || isFixed(question)) return showReply(question, own);
   const mine = asking = new AbortController(), late = setTimeout(() => mine.abort(), 4000);
   hush();
-  showReply(question, { text: 'Thinking…', said: quote() });
-  // long enough to read the quote
-  const [a] = await Promise.all([askAi(question, earlier, mine.signal).catch(() => own), new Promise((done) => setTimeout(done, 1200))]);
+  showReply(question, { text: 'Thinking…' });
+  const a = await askAi(question, earlier, mine.signal).catch(() => own);
   clearTimeout(late);
   if (asking === mine) { asking = null; showReply(question, a); }
 }

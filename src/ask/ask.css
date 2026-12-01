@@ -1,4 +1,4 @@
-.talk { z-index: 20; flex-direction: column; gap: 16px; opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .3s, transform .3s var(--ease), overlay .3s allow-discrete, display .3s allow-discrete; position: fixed; inset: auto 0 64px; width: min(560px, calc(100% - 40px)); max-height: min(680px, calc(100% - 128px)); margin: 0 auto; padding: 24px; border: 1px solid var(--line); background: rgba(5, 9, 11, .94); color: var(--ink); font: 400 17px/1.5 var(--display); letter-spacing: 0; text-transform: none; }
+.talk { z-index: 20; flex-direction: column; gap: 16px; opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .3s, transform .3s var(--ease), overlay .3s allow-discrete, display .3s allow-discrete; position: fixed; inset: auto 0 64px; width: min(680px, calc(100% - 40px)); max-height: min(680px, calc(100% - 128px)); margin: 0 auto; padding: 24px; border: 1px solid var(--line); background: rgba(5, 9, 11, .94); color: var(--ink); font: 400 17px/1.5 var(--display); letter-spacing: 0; text-transform: none; }
 .talk[open] { display: flex; opacity: 1; transform: none; pointer-events: auto; }
 .talk::backdrop { background: rgba(0, 0, 0, .35); opacity: 0; transition: opacity .3s, overlay .3s allow-discrete, display .3s allow-discrete; }
 .talk[open]::backdrop { opacity: 1; }
@@ -8,7 +8,7 @@
 .talk [data-hush] { position: absolute; top: 16px; right: 16px; padding: 6px 10px; }
 .bird > div { min-width: 0; } .bird { display: flex; gap: 14px; align-items: center; padding-right: 92px; } .bird img { flex: none; }
 .bird h2 { font: 300 24px/1.2 var(--display); letter-spacing: 0; } .bird p { font-size: 14px; line-height: 1.35; color: var(--ink-3); }
-:is(.said, .thought) q { quotes: none; font-style: italic; color: var(--ink-2); } :is(.said, .thought) cite { font: 400 10px/1.6 var(--mono); color: var(--ink-3); display: block; } .reply .said { margin-top: 10px; font-size: 15px; }
+.thought q { quotes: none; font-style: italic; color: var(--ink-2); } .thought cite { font: 400 10px/1.6 var(--mono); color: var(--ink-3); display: block; }
 .bird { position: relative; } .nudge { flex: none; cursor: pointer; transition: transform .2s var(--ease); } .nudge img { display: block; } .nudge:hover { transform: rotate(-6deg); }
 .thought { position: absolute; z-index: 1; left: 0; top: calc(100% + 18px); width: max-content; max-width: 100%; padding: 10px 18px; border: 1px solid var(--line); border-radius: 22px; background: #121d21; pointer-events: none; opacity: 0; visibility: hidden; transform: scale(.6); transform-origin: 22px -18px; transition: opacity .25s, transform .25s var(--ease), visibility .25s; }
 .bird .thought { font-size: 15px; color: var(--ink); }
@@ -19,7 +19,7 @@
   .thought { top: auto; bottom: calc(100% + 18px); transform-origin: 22px calc(100% + 18px); } .thought::before { top: auto; bottom: -12px; } .thought::after { top: auto; bottom: -20px; }
 }
 .bird .nod { animation: nod .5s var(--ease); } @keyframes nod { 30% { transform: rotate(14deg) translateY(3px); } 60% { transform: rotate(-6deg); } }
-.tips, .tips div { display: grid; gap: 12px; } .tips div { gap: 5px; min-width: 0; } .tips .dim { font: 400 11px/1.75 var(--mono); } .tips p { display: flex; flex-wrap: wrap; gap: 6px; } .talk .chip { padding: 6px 10px; font: 400 14px/1.4 var(--display); }
+.tips { display: grid; gap: 8px; flex: none; } .tips div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } .tips p { display: contents; } .tips .dim { margin-right: 4px; font: 400 11px/1.75 var(--mono); } .talk .chip { padding: 2px 7px; font: 400 13px/1.4 var(--display); }
 .chat { display: contents; } .reply { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; } .reply:empty { display: none; }
 .reply .asked { margin-bottom: 4px; font-size: 14px; color: var(--ink-3); }
 .reply .ai { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); font: 400 10px/1.6 var(--mono); white-space: nowrap; } .fine { margin-top: -6px; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
@@ -32,7 +32,7 @@
   .talk form, .fine { order: 1; } .fine { font-size: 12px; } .talk input { padding: 11px 14px; } .talk form .box { padding: 0 18px; }
   .chat { order: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; margin: 0 -20px; padding: 6px 20px max(28px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   .reply { order: -1; flex: none; overflow: visible; padding: 14px 16px; border: 1px solid var(--line); border-left: 2px solid var(--accent); } .reply .to { gap: 2px 20px; margin-top: 8px; } .reply a { padding: 6px 0; }
-  .tips { flex: none; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px 32px; align-items: start; } .tips div { gap: 2px; } .tips p { display: block; }
-  .talk .chip { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 9px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 16px; text-align: left; } .talk .chip::after { content: '→'; color: var(--ink-3); }
+  .tips { gap: 12px; } .tips div { gap: 6px; } .tips .dim { width: 100%; }
+  .talk .chip { min-height: 32px; padding: 4px 8px; font-size: 13.5px; }
 }
 @media (max-width: 359px) { .bird h2 { font-size: 19px; } .bird { gap: 8px; padding-right: 100px; } .bird img { width: 28px; height: 28px; } }
