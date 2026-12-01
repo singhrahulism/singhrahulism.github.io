@@ -182,8 +182,8 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
   .chip { padding: 8px 11px; } .swatch { width: 36px; height: 36px; }
   .row { grid-template-columns: 58px 1fr; }
   .play-hint { bottom: auto; top: 112px; }
-  nav { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 10px; }
-  .top nav :is(button, a) { padding: 6px 12px 6px 0; white-space: nowrap; }
+  nav { grid-column: 1 / -1; grid-row: 2; display: flex; gap: clamp(8px, calc((100vw - 278px) / 4), 22px); }
+  .top nav :is(button, a) { padding: 6px 0; white-space: nowrap; }
   .rail { top: auto; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; right: 20px; translate: 0 0; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .rail i { width: auto; height: 3px; }
   .label { left: 0; right: 0; top: auto; bottom: 0; max-width: none; padding: 70px 20px 48px; gap: 12px; justify-items: stretch; background: linear-gradient(transparent, rgba(2, 4, 5, .8) 60%); }

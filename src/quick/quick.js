@@ -1,6 +1,6 @@
 import './quick.css';
-import { site, projects } from './me.js';
-import { esc, slug } from './shared.js';
+import { site, projects } from '../me.js';
+import { esc, slug } from '../shared.js';
 
 export const quickHash = '#quick.html';
 

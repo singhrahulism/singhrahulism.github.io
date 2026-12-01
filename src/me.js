@@ -11,6 +11,15 @@ export const site = {
   subtitle: 'I build apps, websites and the systems behind them, from the first idea to launch.',
   email: 'singhrahulism@gmail.com',
   resume: 'resume.pdf',
+  bot: 'Rezé',
+  quotes: [
+    ['My name\'s Reze. What\'s your name?', 'film'],
+    ['I\'m sure it\'ll be fun.', 'film'],
+    ['Yay! It\'s a promise, okay?', 'film'],
+    ['…I\'ve never met someone as interesting as you.', 'film'],
+    ['The country mouse or the city mouse. Which one would you rather be?', 'film'],
+  ],
+  askUrl: 'https://reze.singhrahulism.workers.dev',
   asks: [
     { label: 'Hiring', items: ['What do you do now?', 'Where have you worked?', 'What was the impact at Neary?', 'Have you won any awards?', 'How do I contact you?'] },
     { label: 'Technical', items: ['What is your tech stack?', 'How does Neary protect privacy?', 'What is CEQL?', 'What were the results of Object Detection?', 'How does feature hashing work?'] },
@@ -31,9 +40,20 @@ export const site = {
     { label: 'Frameworks', items: ['React, React Native, Expo', 'Redux Toolkit', 'PyTorch, scikit-learn'] },
     { label: 'Backend', items: ['Node.js, REST APIs', 'Firebase'] },
     { label: 'AI tools', items: ['LLM APIs, RAG, Vector Search', 'Copilot, Cursor, Claude Code'] },
-    { label: 'Award', items: ['Departmental Award for Best Software Project, IIT Delhi, 2026 (Data Exchange)'] },
+    { label: 'Award', items: ['Suresh Chandra Memorial Award for Best Software Project, IIT Delhi, 2026 (Data Exchange)'] },
   ],
 };
+
+// extra facts for the bot, not shown on the pages
+export const notes = [
+  { about: 'Metafic', text: 'At Metafic, as a remote SDE Intern, I turned over 25 Figma designs into UI components, used TypeScript to improve project efficiency by 25%, raised SonarQube coverage from 7% to 82%, and took code coverage past 90% with Jest and Enzyme.' },
+  { about: 'Vrinkk', text: 'At Vrinkk Digital, as a remote Founding Engineer, I built and shipped a cross-platform mobile app with React Native and TypeScript, owning its architecture, development and releases. I developed 15+ reusable UI components and 10+ production features, with REST APIs, authentication, state management and third-party services.' },
+  { about: 'Teaching assistant', text: 'As a teaching assistant, I helped students in three courses: COL362 Database Systems (SQL, relational algebra, normalization, transactions), COL106 Data Structures and Algorithms, and COL1000 Programming using Python. The work covered labs, tutorials, grading and debugging help.' },
+  { about: 'Award', text: 'The Suresh Chandra Memorial Award is given for the Best Software Project among the M.Tech projects completed in the Computer Science and Engineering department in the 2025-2026 session. The certificate is dated 8 August 2026.' },
+  { about: 'Data Exchange', text: 'Data Exchange was supervised by Prof. Kaustubh Beedkar and Prof. Amitabha Bagchi, from January 2025 to June 2026. RAG with vector search was tried for matching proposals.' },
+  { about: 'More skills', text: 'I also list HTML, CSS, Git, SonarQube and NPM. I use Copilot, Cursor and Claude Code daily.' },
+  { about: 'This site', text: 'This portfolio uses plain JavaScript, Vite and three.js. Its sculptures are made of up to 64,000 particles. My resume is linked on the About page.' },
+];
 
 export const projects = [
   { title: 'Neary', type: 'Mobile app', year: '2026', shape: 'pin', demo: 'nearby', color: '#4ade50', role: 'Founding Engineer', stack: ['React Native, Expo', 'TypeScript', 'TanStack Query, Zustand'],
@@ -74,7 +94,7 @@ export const projects = [
         rows: [['SELECT team, start_date', 'ALLOW', 'Every column is in the agreement'], ['SELECT team, salary', 'DENY', "Column 'salary' not allowed by agreement"], ['DELETE FROM staff', 'DENY', 'Query must be a SELECT statement']],
         note: 'Example agreement: team and start date only.',
       },
-      result: 'It won the departmental award for Best Software Project at IIT Delhi in 2026. The engine makes its decisions from the real agreements people sign on the platform. By May 2026 the whole server could be installed with Docker and one script.',
+      result: 'It won the Suresh Chandra Memorial Award for Best Software Project at IIT Delhi in 2026. The engine makes its decisions from the real agreements people sign on the platform. By May 2026 the whole server could be installed with Docker and one script.',
     } },
   { title: 'Object Detection', type: 'Computer vision', year: '', shape: 'hourglass', demo: 'fog', color: '#ffd23f', role: 'Solo project', stack: ['PyTorch', 'Deformable DETR', 'Grounding DINO'],
     summary: 'Fine-tuned Deformable DETR to find objects in foggy street photos, taking mAP@50–95 from 17.6% to about 25%. Full fine-tuning beat encoder-only and decoder-only tuning.', url: '',
@@ -133,5 +153,25 @@ export const projects = [
       },
       chart: { title: 'Downloads per year', rows: [['2024', 417, 'First release'], ['2025', 235, ''], ['2026', 963, 'Up to 1 December']] },
       result: 'Adding an avatar takes one line. The package has passed 1,600 downloads, and 2026 is its biggest year so far.',
+    } },
+  { title: 'Rezé', type: 'AI assistant', year: '2026', shape: 'burst', talk: true, color: '#8f6cf2', role: 'Solo project', stack: ['JavaScript', 'Cloudflare Workers', 'Workers AI', 'Gemma'],
+    summary: 'The pigeon that answers questions on this site. A Cloudflare Worker passes each question to an AI model with the whole portfolio as its only source, and answers built into the site take over when the model cannot reply.', url: '',
+    story: {
+      lead: 'A pigeon that answers questions about my work, and only from what is on this site.',
+      numbers: [['0', 'API keys in the browser'], ['4 s', 'before the backup answers'], ['5', 'typed questions a minute']],
+      problem: 'A visitor with one question should not have to read a whole portfolio. But this site has no server of its own, an AI model can make things up, and a free plan runs out if anyone can use it without limits.',
+      did: [
+        ['Kept the keys away from the page', 'A small Cloudflare Worker sits between the site and the model. The page only ever talks to the Worker.'],
+        ['Gave it one source', 'The portfolio is small enough to send in full with every question, so there is no search step that could miss something. The rules tell the model not to guess.'],
+        ['Made sure something always answers', 'If the model is slow, busy or offline, a keyword search in the browser answers from the same content. The suggested questions never need the model at all.'],
+        ['Protected the free plan', 'Each visitor gets a few typed questions a minute, and the Worker only accepts questions from this site.'],
+      ],
+      example: {
+        title: 'Who answers',
+        rows: [['A suggested question', 'BUILT IN', 'Answered in the browser'], ['A typed question', 'AI', 'Answered by the model, through the Worker'], ['No reply after 4 seconds', 'BUILT IN', 'The browser answers instead'], ['A question from another site', 'DENY', 'Refused by the Worker']],
+        note: 'AI answers are labelled, because they can be wrong.',
+      },
+      result: 'Visitors can ask in their own words and get an answer even when the model is down. The same content feeds the site, the AI and the backup, so there is only one place to update.',
+      credit: 'Rezé the pigeon is named after Reze from Chainsaw Man by Tatsuki Fujimoto.',
     } },
 ];

@@ -1,9 +1,9 @@
-import { site, projects } from './me.js';
-import { esc, slug } from './shared.js';
+import { site, projects, notes } from '../me.js';
+import { esc, slug } from '../shared.js';
 
 const STOP = new Set('a about an and any are as at be been can could did do does for from had has have he her him his how i in is it its know like made make me most much my of on or other people rahul she singh tell than that the their them there they thing this to use used using want was way were what when where which who why will with work worked would you your'.split(' '));
 const ALIAS = { js: 'javascript', ts: 'typescript', cpp: 'c++', node: 'node js', nodejs: 'node js', reactjs: 'react', sklearn: 'scikit learn', py: 'python', github: 'github', cv: 'resume', mail: 'email' };
-const norm = (s) => ` ${s.toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim()} `;
+const norm = (s) => ` ${s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim()} `;
 const plainQuestion = (s) => ` ${norm(s).replace(/ node js /g, ' nodejs ').trim().split(' ').map((w) => ALIAS[w] ?? w).join(' ')} `;
 const stem = (w) => w.replace(/(ing|ed|es|s)$/, '');
 const tokens = (s) => [...new Set(norm(s).trim().split(' ').filter((w) => w.length > 2 && !STOP.has(w)).map(stem))];
@@ -40,10 +40,20 @@ function aboutProject(p, q) {
   return reply(p.summary);
 }
 
+let lastQuote = null;
+export function quote() {
+  const list = (site.quotes ?? []).filter((x) => x !== lastQuote);
+  lastQuote = list[Math.floor(Math.random() * list.length)] ?? lastQuote;
+  return lastQuote && { text: `“${lastQuote[0]}”`, from: `Reze, Chainsaw Man (${lastQuote[1]})` };
+}
+export const saidHtml = (x) => (x ? `<q>${esc(x.text)}</q> <cite>${esc(x.from)}</cite>` : '');
+const FAN = / (boom|bomb|denji|chainsaw|chainsawman|makima|pochita|fujimoto|quote|quotes) /;
+
 // every answer is text from me.js, or a short sentence around it
 export function answer(question) {
   const q = plainQuestion(question), has = (re) => re.test(q);
   if (!q.trim()) return null;
+  if (has(FAN)) { const x = quote(); if (x) return { text: `${x.text}\n${x.from}`, links: [] }; }
   const project = projects.find((p) => q.includes(norm(p.title))) ?? projects.find((p) => q.includes(norm(p.type))) ?? projects.find((p) => tokens(p.title).some((w) => w.length > 2 && projects.filter((x) => tokens(x.title).includes(w)).length === 1 && tokens(q).includes(w)));
   if (has(/ (award\w*|prize\w*) /) && list('Award').length) return { text: list('Award').join(' '), links: projects.filter((p) => p.story?.award).map(see) };
   if (has(/ (resume|curriculum) /) && site.resume) return { text: 'Here is my resume.', links: resumeLink() };
@@ -56,7 +66,10 @@ export function answer(question) {
     return { text: lines.join(' '), links: [...new Set(found.flatMap((f) => f.projects))].slice(0, 3).map(see) };
   }
   const place = [...list('Experience'), ...list('Education')].filter((x) => { const [name] = x.split(', '); return tokens(name).some((w) => tokens(q).includes(w)); });
+  const more = place.length === 1 && notes.find((n) => place[0].startsWith(n.about));
+  if (more) return { text: `${place[0]}. ${more.text}`, links: resumeLink() };
   if (place.length) return { text: `${place.join('. ')}.`, links: resumeLink() };
+  if (has(/ (teach|teaching|taught|mentor|mentored|mentoring|ta) /)) return { text: notes.find((n) => n.about === 'Teaching assistant')?.text ?? site.bio.at(-1), links: resumeLink() };
   if (has(/ (experience|experienced|familiar|skilled|good) (with|in|at) /)) return { text: 'I have not listed that here. Email me and I will reply myself.', links: mailLink() };
 
   if (has(/ (contact|email|reach|message|linkedin|github|talk|connect) /)) return { text: 'The quickest way to reach me is email.', links: contactLinks() };
@@ -65,7 +78,7 @@ export function answer(question) {
   if (has(/ (experience|jobs|company|companies|career|worked|intern\w*|employ\w*) /)) return { text: `${list('Experience').join('. ')}.`, links: resumeLink() };
   if (has(/ (skills?|stack|tech|technolog\w*|languages?|frameworks?|tools?) /)) return { text: `${SKILLS.filter((l) => list(l).length).map((l) => `${l}: ${list(l).join(', ')}`).join('. ')}.`, links: [] };
   if (has(/ (projects?|portfolio|built|build|apps?) /)) return { text: `I have ${projects.length} projects here: ${and(projects.map((p) => p.title))}.`, links: projects.map((p) => ({ text: p.title, href: `#${slug(p)}` })) };
-  if (has(/ (pigeon|bird|coo) /)) return { text: 'Coo. I carry messages, and everything I know comes from this portfolio.', links: [] };
+  if (has(/ (pigeon|bird|coo|reze|rez) /)) return { text: `Coo. I am ${site.bot}. I carry messages, and everything I know comes from this portfolio.`, links: [] };
   if (has(/ (hi|hello|hey|namaste) /)) return { text: `Hello! Ask me about ${projects[0].title}, my skills or how to reach me.`, links: [] };
   if (has(/ (who are you|about you|about yourself|about rahul|who is rahul|introduce|what do you do|do now|yourself|currently|right now) /)) return { text: site.bio[0], links: [] };
 
@@ -75,10 +88,23 @@ export function answer(question) {
   return { text: 'I do not have an answer to that here. Email me and I will reply myself.', links: mailLink() };
 }
 
+// these always get the site's own answer, never an AI one
+const FIXED = / (contact|email|linkedin|resume|salary|ctc|compensation|freelance|available|availability|notice period|open to) /;
+export const isFixed = (question) => { const q = plainQuestion(question); return !site.askUrl || FAN.test(q) || (FIXED.test(q) && !projects.some((p) => q.includes(norm(p.title)))); };
+
+export async function askAi(question, before, signal) {
+  const r = await fetch(site.askUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, before }), signal });
+  if (!r.ok) throw new Error(r.status);
+  const { answer: text, project } = await r.json(), p = projects.find((x) => slug(x) === project);
+  if (!text) throw new Error('empty');
+  return { text, ai: true, links: [...(p ? [see(p)] : []), ...(text.includes(site.email) ? mailLink() : [])] };
+}
+
 export const askHtml = () => `<button class="box" data-hush>Close ×</button>
-  <div class="bird"><img src="${esc(import.meta.env.BASE_URL)}favicon.svg" width="44" height="44" alt=""><div><h2>Ask the pigeon</h2><p>Answers come from this portfolio. Questions stay in your browser.</p></div></div>
+  <div class="bird"><button class="nudge" data-nudge aria-label="Nudge ${esc(site.bot)}"><img src="${esc(import.meta.env.BASE_URL)}favicon.svg" width="44" height="44" alt=""></button><p class="thought" role="status"></p><div><h2>${esc(site.bot)}</h2><p>Answers come from this portfolio.${site.askUrl ? '' : ' Questions stay in your browser.'}</p></div></div>
   <div class="chat"><div class="tips">${site.asks.map((g) => `<div role="group" aria-label="${esc(g.label)} questions"><span class="dim">${esc(g.label)}</span><p>${g.items.map((x) => `<button class="chip" data-tip>${esc(x)}</button>`).join('')}</p></div>`).join('')}</div>
   <div class="reply" aria-live="polite"></div></div>
-  <form><input type="text" maxlength="140" placeholder="Ask about my work" aria-label="Your question" autocomplete="off" enterkeyhint="send"><button class="box">Ask</button></form>`;
+  <form><input type="text" maxlength="140" placeholder="Ask about my work" aria-label="Your question" autocomplete="off" enterkeyhint="send"><button class="box">Ask</button></form>
+  ${site.askUrl ? `<p class="fine">Typed questions go to Cloudflare's AI, which can be wrong.</p>` : ''}`;
 
-export const replyHtml = (question, { text, links }) => `<p class="asked">${esc(question)}</p><p>${esc(text)}</p>${links.length ? `<p class="to">${links.map((l) => `<a href="${esc(l.href)}"${/^(https?:|.*\.pdf$)/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(l.text)}</a>`).join('')}</p>` : ''}`;
+export const replyHtml = (question, { text, links = [], ai }) => `<p class="asked">${esc(question)}${ai ? ' <span class="ai">AI answer</span>' : ''}</p><p>${esc(text)}</p>${links.length ? `<p class="to">${links.map((l) => `<a href="${esc(l.href)}"${/^(https?:|.*\.pdf$)/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(l.text)}</a>`).join('')}</p>` : ''}`;
