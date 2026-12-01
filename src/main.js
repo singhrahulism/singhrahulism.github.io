@@ -2,8 +2,13 @@ import '@fontsource-variable/saira/wdth.css';
 import '@fontsource-variable/martian-mono';
 import './style.css';
 import { site, projects } from './me.js';
+import { esc, slug, storyHtml } from './shared.js';
 import { createScene, faceHeight } from './scene/scene.js';
+import { createDust } from './scene/dust.js';
 import { createSound } from './sound.js';
+import { quickHash, quickHtml } from './quick.js';
+import { answer, askHtml, replyHtml } from './ask.js';
+import './ask.css';
 import { objects } from './demos/street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './demos/clicks.js';
 import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './demos/exchange.js';
@@ -11,9 +16,7 @@ import { moods, people, walls, wallUrl, buildNearby } from './demos/nearby.js';
 import { choices, firstAvatar, shuffleAvatar, avatarCode, seedAvatar, seedCode, installLine, buildAvatar } from './demos/avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const slug = (p) => p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 function route() {
   const key = location.hash.slice(1).toLowerCase(), i = projects.findIndex((p) => slug(p) === key);
   return key === 'about' ? { view: 'about', deep: true } : { view: 'work', index: i < 0 ? undefined : i, deep: i >= 0 };
@@ -27,7 +30,7 @@ $('#app').innerHTML = `
 <div class="hud" inert>
   <header class="top">
     <nav aria-label="Main"><span class="dim">[ Nav ]</span>
-      <button data-view="work">Work</button><button data-view="about">About</button></nav>
+      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a>${site.asks?.length ? '<button data-bird>Ask</button>' : ''}</nav>
     <div class="index"><span class="dim">[ Index ]</span><ol>
       ${projects.map((p, i) => `<li><button data-go="${i}">${esc(p.title)}</button></li>`).join('')}</ol></div>
     <p class="tag">${esc(site.name)}${site.tagline ? `<br><span class="dim">${esc(site.tagline)}</span>` : ''}</p>
@@ -110,6 +113,7 @@ $('#app').innerHTML = `
       <div class="contacts">
         <div><span class="dim">[ Email ]</span><button class="big" data-copy>${esc(site.email)}</button><small data-copied aria-live="polite">${copyHint}</small></div>
         ${site.socials.map((x) => `<div><span class="dim">[ ${esc(x.label)} ]</span><a class="big" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.handle)}</a><small>Open profile ↗</small></div>`).join('')}
+        ${site.resume ? `<div><span class="dim">[ Resume ]</span><a class="big" href="${esc(import.meta.env.BASE_URL + site.resume)}" target="_blank" rel="noopener">${esc(site.resume)}</a><small>Open PDF ↗</small></div>` : ''}
       </div>
       <p class="more dim">↓ Scroll down</p>
     </div>
@@ -135,8 +139,12 @@ $('#app').innerHTML = `
   <p class="sum" data-p="summary"></p>
   <div class="story" data-p="story"></div>
   <dl data-p="facts"></dl>
-  <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a></div>
+  <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a><button class="box" data-share>Copy link</button></div>
 </dialog>
+
+<dialog class="talk" tabindex="-1" aria-label="Ask the pigeon">${site.asks?.length ? askHtml() : ''}</dialog>
+
+<dialog class="sheet" aria-label="Quick view">${quickHtml()}</dialog>
 
 <div class="gate">
   <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
@@ -145,10 +153,11 @@ $('#app').innerHTML = `
     <span class="prompt">${esc(reduced ? 'Press to open' : site.gate)}</span><span class="dim">or ${reduced ? 'press' : 'hold'} space</span></button>
   <span class="pct">00</span>
   <button class="skip">Skip →</button>
+  <a class="quick" href="${quickHash}">Quick view →</a>
   <button class="snd" data-sound></button>
 </div>`;
 
-const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel');
+const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel'), sheet = $('.sheet'), talk = $('.talk');
 const start = route();
 let index = start.index ?? 0, view = 'work', entered = false;
 
@@ -368,25 +377,48 @@ async function copyAvatar(b) {
   setTimeout(() => (b.textContent = 'Copy code'), 1800);
 }
 function markNav() { $$('nav [data-view]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.view === view)); }
+let dust = null, toSculpture = false;
+if (!reduced) (window.requestIdleCallback ?? setTimeout)(() => { try { dust = createDust(); } catch { dust = null; } });
+const quickLink = () => $(entered ? `nav a[href="${quickHash}"]` : '.gate .quick');
+function syncQuick(animate = true) {
+  const on = location.hash.toLowerCase() === quickHash, page = $('.page', sheet);
+  if (on && !sheet.open) { held = false; if (panel.open) panel.close(); if (talk.open) talk.close(); sheet.showModal(); sheet.scrollTop = 0; if (animate) dust?.open(sheet, page, quickLink()); }
+  else if (!on && sheet.open) { dust?.close(page, toSculpture ? null : quickLink(), document.body); toSculpture = false; sheet.close(); }
+  scene?.setPaused(on);
+  return on;
+}
+function leaveQuick() {
+  history.pushState(null, '', entered ? `#${view === 'about' ? 'about' : slug(projects[index])}` : location.pathname + location.search);
+  syncQuick();
+}
+$('[data-leave]').addEventListener('click', leaveQuick);
+$('[data-print]').addEventListener('click', () => print());
+for (const a of $$('.see', sheet)) a.addEventListener('click', () => { toSculpture = true; });
+sheet.addEventListener('scroll', () => { if (sheet.scrollTop) dust?.stop(); });
+addEventListener('resize', () => dust?.stop());
+sheet.addEventListener('cancel', (e) => { e.preventDefault(); leaveQuick(); });
+for (const t of ['keydown', 'keyup', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchend']) addEventListener(t, (e) => { if (sheet.open || talk.open) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 addEventListener('popstate', () => {
+  if (talk.open) talk.close();
+  if (syncQuick()) return;
   const r = route();
   if (entered) { if (panel.open) panel.close(); navigate(r.view, r.view === 'about' ? index : r.index ?? (location.hash ? index : 0), null); }
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
 });
 
-function storyHtml({ numbers, problem, did, result, chart, example, award }) {
-  const top = chart && Math.max(...chart.rows.map((r) => r[1]));
-  return `${award ? `<p class="award"><b>${esc(award[0])}</b><span>${esc(award[1])}</span></p>` : ''}<ul class="nums">${numbers.map(([v, t]) => `<li><b>${esc(v)}</b><span>${esc(t)}</span></li>`).join('')}</ul>
-    <h3>The problem</h3><p>${esc(problem)}</p>
-    <h3>What I did</h3><ol>${did.map(([t, x]) => `<li><b>${esc(t)}</b>${esc(x)}</li>`).join('')}</ol>
-    ${example ? `<h3>${esc(example.title)}</h3><ul class="asks">${example.rows.map(([q, v, t]) => `<li><code>${esc(q)}</code><em class="${{ ALLOW: 'yes', SAME: 'yes', BEST: 'yes', DENY: 'no' }[v] || ''}">${esc(v)}</em><span>${esc(t)}</span></li>`).join('')}</ul><small>${esc(example.note)}</small>` : ''}
-    ${chart ? `<h3>${esc(chart.title)}</h3><table class="bars"><tbody>${chart.rows.map(([k, n, t], i) => `<tr style="--w:${((n / top) * 100).toFixed(1)}%;--d:${i * 70}ms"><th scope="row">${esc(k)}</th><td>${esc(t)}<i aria-hidden="true"></i></td><td>${n}</td></tr>`).join('')}</tbody></table>` : ''}
-    <h3>The result</h3><p>${esc(result)}</p>`;
+function askPigeon(question) {
+  const a = answer(question); if (!a) return;
+  const out = $('.reply', talk); out.innerHTML = replyHtml(question, a); out.scrollTop = out.parentElement.scrollTop = 0; sound.tick(question.length);
+  const bird = $('.bird img', talk); bird.classList.remove('nod'); void bird.offsetWidth; bird.classList.add('nod');
 }
+function openTalk() { $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); $('.chat', talk).scrollTop = 0; (matchMedia('(hover: hover)').matches ? $('input', talk) : talk).focus(); }
+$('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim()); box.value = ''; if (!matchMedia('(hover: hover)').matches) box.blur(); });
+talk.addEventListener('click', (e) => { if (e.target === talk) talk.close(); });
+
 function openPanel() {
   const p = projects[index];
   for (const k of ['type', 'year', 'title', 'summary']) { const el = $(`[data-p="${k}"]`); el.textContent = (k === 'summary' && p.story?.lead) || p[k]; el.hidden = !p[k]; }
-  $('[data-p="story"]').hidden = !p.story; $('[data-p="story"]').innerHTML = p.story ? storyHtml(p.story) : '';
+  $('[data-p="story"]').hidden = !p.story; $('[data-p="story"]').innerHTML = p.story ? storyHtml(p.story, import.meta.env.BASE_URL) : '';
   const t = $('[data-try]'); t.hidden = !(p.demo && scene); t.textContent = $('.make').textContent;
   $('[data-p="facts"]').innerHTML = [['Role', p.role ? [p.role] : []], ['Stack', p.stack]].filter(([, v]) => v.length)
     .map(([k, v]) => `<dt>${k}:</dt><dd>${v.map((s) => `<span>${esc(s)}</span>`).join('')}</dd>`).join('');
@@ -418,6 +450,9 @@ document.addEventListener('click', async (e) => {
     unname(); avatar = { ...avatar, [d.opt]: d.val }; if (d.opt === 'hairStyle') avatar.hatStyle = 'none';
     sound.tick([...b.parentNode.children].indexOf(b)); return paintAvatar();
   }
+  if ('bird' in d) return openTalk();
+  if ('hush' in d) return talk.close();
+  if ('tip' in d) return askPigeon(b.textContent);
   if (d.view) setView(d.view);
   else if (d.go) go(+d.go);
   else if (d.step) go(index + +d.step);
@@ -425,6 +460,11 @@ document.addEventListener('click', async (e) => {
   else if ('open' in d) openPanel();
   else if ('close' in d) panel.close();
   else if ('try' in d) { panel.close(); setStudio(true); }
+  else if ('share' in d) {
+    const url = new URL(`${import.meta.env.BASE_URL}${slug(projects[index])}/`, location.origin).href;
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { b.textContent = url; }
+    setTimeout(() => (b.textContent = 'Copy link'), 1800);
+  }
   else if ('copy' in d) {
     const n = $('[data-copied]');
     try { await navigator.clipboard.writeText(site.email); n.textContent = 'Copied'; } catch { location.href = `mailto:${site.email}`; }
@@ -532,21 +572,22 @@ function enter(instant = false) {
   if (route().view === 'about') navigate('about', index, null);
 }
 function gateLoop(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000)); lastT = now;
   prog = Math.max(0, Math.min(1, prog + (held ? dt / 2.4 : -dt / 0.9)));
   pct.textContent = String(Math.round(prog * 100)).padStart(2, '0'); scene?.setHold(prog); sound.hold(prog);
   if (prog >= 1) enter();
   if (!entered) requestAnimationFrame(gateLoop);
 }
 if (start.deep && !refreshed) enter(true); else requestAnimationFrame(gateLoop);
+syncQuick(false);
 const skip = $('.gate .skip');
-for (const b of $$('.gate .skip, .gate .snd')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+for (const b of $$('.gate .skip, .gate .quick, .gate .snd')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 skip?.addEventListener('click', () => enter());
 const press = () => { if (entered) return; reduced ? enter() : (held = true); };
 gate.addEventListener('pointerdown', press);
 addEventListener('pointerup', () => (held = false)); addEventListener('pointercancel', () => (held = false)); addEventListener('blur', () => (held = false));
 gate.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip, .snd') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); press(); } });
+addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip, .quick, .snd') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); press(); } });
 addEventListener('keyup', () => (held = false));
 $('.hold')?.addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
 
