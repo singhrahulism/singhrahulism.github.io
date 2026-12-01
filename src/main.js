@@ -3,6 +3,7 @@ import '@fontsource-variable/martian-mono';
 import './style.css';
 import { site, projects } from './me.js';
 import { createScene, faceHeight } from './scene/scene.js';
+import { createDust } from './scene/dust.js';
 import { createSound } from './sound.js';
 import { quickHash, quickHtml } from './quick.js';
 import { objects } from './demos/street.js';
@@ -373,10 +374,13 @@ async function copyAvatar(b) {
   setTimeout(() => (b.textContent = 'Copy code'), 1800);
 }
 function markNav() { $$('nav [data-view]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.view === view)); }
-function syncQuick() {
-  const on = location.hash.toLowerCase() === quickHash;
-  if (on && !sheet.open) { held = false; if (panel.open) panel.close(); sheet.showModal(); sheet.scrollTop = 0; }
-  else if (!on && sheet.open) sheet.close();
+let dust = null, toSculpture = false;
+if (!reduced) (window.requestIdleCallback ?? setTimeout)(() => { try { dust = createDust(); } catch { dust = null; } });
+const quickLink = () => $(entered ? `nav a[href="${quickHash}"]` : '.gate .quick');
+function syncQuick(animate = true) {
+  const on = location.hash.toLowerCase() === quickHash, page = $('.page', sheet);
+  if (on && !sheet.open) { held = false; if (panel.open) panel.close(); sheet.showModal(); sheet.scrollTop = 0; if (animate) dust?.open(sheet, page, quickLink()); }
+  else if (!on && sheet.open) { dust?.close(page, toSculpture ? null : quickLink(), document.body); toSculpture = false; sheet.close(); }
   scene?.setPaused(on);
   return on;
 }
@@ -386,6 +390,9 @@ function leaveQuick() {
 }
 $('[data-leave]').addEventListener('click', leaveQuick);
 $('[data-print]').addEventListener('click', () => print());
+for (const a of $$('.see', sheet)) a.addEventListener('click', () => { toSculpture = true; });
+sheet.addEventListener('scroll', () => { if (sheet.scrollTop) dust?.stop(); });
+addEventListener('resize', () => dust?.stop());
 sheet.addEventListener('cancel', (e) => { e.preventDefault(); leaveQuick(); });
 for (const t of ['keydown', 'keyup', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchend']) addEventListener(t, (e) => { if (sheet.open) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 addEventListener('popstate', () => {
@@ -560,7 +567,7 @@ function gateLoop(now) {
   if (!entered) requestAnimationFrame(gateLoop);
 }
 if (start.deep && !refreshed) enter(true); else requestAnimationFrame(gateLoop);
-syncQuick();
+syncQuick(false);
 const skip = $('.gate .skip');
 for (const b of $$('.gate .skip, .gate .quick, .gate .snd')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 skip?.addEventListener('click', () => enter());

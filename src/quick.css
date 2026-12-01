@@ -1,5 +1,6 @@
 .sheet { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--void); color: var(--ink); }
-.sheet::backdrop { background: var(--void); }
+.sheet::backdrop { background: none; }
+.dust { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; }
 .sheet .page { max-width: 760px; margin: 0 auto; padding: 32px 20px 72px; font: 400 17px/1.55 var(--display); letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
 .sheet a { text-decoration: underline; text-decoration-color: var(--q-accent); text-underline-offset: 3px; }
 .sheet { --q-accent: #ff7a3c; --q-line: var(--line); }
@@ -27,7 +28,7 @@
   body:has(.sheet[open]) > canvas, body:has(.sheet[open]) #app > :not(.sheet) { display: none !important; }
   .sheet[open] { --void: #fff; --ink: #000; --ink-2: #222; --ink-3: #555; --q-accent: #000; --q-line: #999; position: absolute; inset: 0 0 auto; height: auto; overflow: visible; }
   .sheet .page { max-width: none; padding: 0; font-size: 9.5pt; line-height: 1.35; }
-  .sheet .bar, .sheet .see { display: none; }
+  .sheet .bar, .sheet .see, .dust { display: none; }
   .sheet h1 { font-size: 20pt; } .sheet .headline { margin-top: 2px; font-size: 11pt; } .sheet .contact { margin-top: 5px; }
   .sheet .intro { margin-top: 8px; } .sheet .intro p + p { margin-top: 3px; }
   .sheet section { margin-top: 11px; } .sheet h2 { margin-bottom: 5px; padding-bottom: 1px; font-size: 8pt; break-after: avoid; }
