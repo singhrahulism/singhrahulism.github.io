@@ -7,7 +7,7 @@ import { createScene, faceHeight } from './scene/scene.js';
 import { createDust } from './quick/dust.js';
 import { createSound } from './sound.js';
 import { quickHash, quickHtml } from './quick/quick.js';
-import { answer, askAi, askHtml, isFixed, replyHtml } from './ask/ask.js';
+import { answer, askAi, askHtml, isFixed, quote, replyHtml, saidHtml } from './ask/ask.js';
 import './ask/ask.css';
 import { objects } from './demos/street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './demos/clicks.js';
@@ -413,18 +413,29 @@ async function askPigeon(question, typed) {
   const earlier = before; before = [...before, question].slice(-2);
   if (!typed || isFixed(question)) return showReply(question, own);
   const mine = asking = new AbortController(), late = setTimeout(() => mine.abort(), 4000);
-  showReply(question, { text: 'Thinking…' });
-  const a = await askAi(question, earlier, mine.signal).catch(() => own);
+  hush();
+  showReply(question, { text: 'Thinking…', said: quote() });
+  // long enough to read the quote
+  const [a] = await Promise.all([askAi(question, earlier, mine.signal).catch(() => own), new Promise((done) => setTimeout(done, 1200))]);
   clearTimeout(late);
   if (asking === mine) { asking = null; showReply(question, a); }
 }
 function showReply(question, a) {
   const out = $('.reply', talk); out.innerHTML = replyHtml(question, a); out.scrollTop = out.parentElement.scrollTop = 0;
-  const bird = $('.bird img', talk); bird.classList.remove('nod'); void bird.offsetWidth; bird.classList.add('nod');
+  nod();
 }
-function openTalk() { $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); $('.chat', talk).scrollTop = 0; (matchMedia('(hover: hover)').matches ? $('input', talk) : talk).focus(); }
+let thinking = 0;
+const hush = () => { clearTimeout(thinking); $('.thought', talk).classList.remove('on'); };
+function nudge() {
+  const x = quote(), bubble = $('.thought', talk); nod();
+  if (!x) return;
+  bubble.innerHTML = saidHtml(x); bubble.classList.remove('on'); void bubble.offsetWidth; bubble.classList.add('on');
+  clearTimeout(thinking); thinking = setTimeout(hush, 6000);
+}
+function nod() { const bird = $('.bird img', talk); bird.classList.remove('nod'); void bird.offsetWidth; bird.classList.add('nod'); }
+function openTalk() { hush(); $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); $('.chat', talk).scrollTop = 0; (matchMedia('(hover: hover)').matches ? $('input', talk) : talk).focus(); }
 $('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim(), true); box.value = ''; if (!matchMedia('(hover: hover)').matches) box.blur(); });
-talk.addEventListener('click', (e) => { if (e.target === talk) talk.close(); });
+talk.addEventListener('click', (e) => { if (!e.target.closest('.nudge')) hush(); if (e.target === talk) talk.close(); });
 talk.addEventListener('close', () => { asking?.abort(); asking = null; before = []; });
 
 function openPanel() {
@@ -464,6 +475,7 @@ document.addEventListener('click', async (e) => {
   }
   if ('bird' in d) return openTalk();
   if ('hush' in d) return talk.close();
+  if ('nudge' in d) return nudge();
   if ('tip' in d) return askPigeon(b.textContent);
   if (d.view) setView(d.view);
   else if (d.go) go(+d.go);

@@ -40,10 +40,20 @@ function aboutProject(p, q) {
   return reply(p.summary);
 }
 
+let lastQuote = null;
+export function quote() {
+  const list = (site.quotes ?? []).filter((x) => x !== lastQuote);
+  lastQuote = list[Math.floor(Math.random() * list.length)] ?? lastQuote;
+  return lastQuote && { text: `“${lastQuote[0]}”`, from: `Reze, Chainsaw Man (${lastQuote[1]})` };
+}
+export const saidHtml = (x) => (x ? `<q>${esc(x.text)}</q> <cite>${esc(x.from)}</cite>` : '');
+const FAN = / (boom|bomb|denji|chainsaw|chainsawman|makima|pochita|fujimoto|quote|quotes) /;
+
 // every answer is text from me.js, or a short sentence around it
 export function answer(question) {
   const q = plainQuestion(question), has = (re) => re.test(q);
   if (!q.trim()) return null;
+  if (has(FAN)) { const x = quote(); if (x) return { text: `${x.text}\n${x.from}`, links: [] }; }
   const project = projects.find((p) => q.includes(norm(p.title))) ?? projects.find((p) => q.includes(norm(p.type))) ?? projects.find((p) => tokens(p.title).some((w) => w.length > 2 && projects.filter((x) => tokens(x.title).includes(w)).length === 1 && tokens(q).includes(w)));
   if (has(/ (award\w*|prize\w*) /) && list('Award').length) return { text: list('Award').join(' '), links: projects.filter((p) => p.story?.award).map(see) };
   if (has(/ (resume|curriculum) /) && site.resume) return { text: 'Here is my resume.', links: resumeLink() };
@@ -80,7 +90,7 @@ export function answer(question) {
 
 // these always get the site's own answer, never an AI one
 const FIXED = / (contact|email|linkedin|resume|salary|ctc|compensation|freelance|available|availability|notice period|open to) /;
-export const isFixed = (question) => { const q = plainQuestion(question); return !site.askUrl || (FIXED.test(q) && !projects.some((p) => q.includes(norm(p.title)))); };
+export const isFixed = (question) => { const q = plainQuestion(question); return !site.askUrl || FAN.test(q) || (FIXED.test(q) && !projects.some((p) => q.includes(norm(p.title)))); };
 
 export async function askAi(question, before, signal) {
   const r = await fetch(site.askUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, before }), signal });
@@ -91,10 +101,10 @@ export async function askAi(question, before, signal) {
 }
 
 export const askHtml = () => `<button class="box" data-hush>Close ×</button>
-  <div class="bird"><img src="${esc(import.meta.env.BASE_URL)}favicon.svg" width="44" height="44" alt=""><div><h2>${esc(site.bot)}</h2><p>Answers come from this portfolio.${site.askUrl ? '' : ' Questions stay in your browser.'}</p></div></div>
+  <div class="bird"><button class="nudge" data-nudge aria-label="Nudge ${esc(site.bot)}"><img src="${esc(import.meta.env.BASE_URL)}favicon.svg" width="44" height="44" alt=""></button><p class="thought" role="status"></p><div><h2>${esc(site.bot)}</h2><p>Answers come from this portfolio.${site.askUrl ? '' : ' Questions stay in your browser.'}</p></div></div>
   <div class="chat"><div class="tips">${site.asks.map((g) => `<div role="group" aria-label="${esc(g.label)} questions"><span class="dim">${esc(g.label)}</span><p>${g.items.map((x) => `<button class="chip" data-tip>${esc(x)}</button>`).join('')}</p></div>`).join('')}</div>
   <div class="reply" aria-live="polite"></div></div>
   <form><input type="text" maxlength="140" placeholder="Ask about my work" aria-label="Your question" autocomplete="off" enterkeyhint="send"><button class="box">Ask</button></form>
   ${site.askUrl ? `<p class="fine">Typed questions go to Cloudflare's AI, which can be wrong.</p>` : ''}`;
 
-export const replyHtml = (question, { text, links = [], ai }) => `<p class="asked">${esc(question)}${ai ? ' <span class="ai">AI answer</span>' : ''}</p><p>${esc(text)}</p>${links.length ? `<p class="to">${links.map((l) => `<a href="${esc(l.href)}"${/^(https?:|.*\.pdf$)/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(l.text)}</a>`).join('')}</p>` : ''}`;
+export const replyHtml = (question, { text, links = [], ai, said }) => `<p class="asked">${esc(question)}${ai ? ' <span class="ai">AI answer</span>' : ''}</p><p>${esc(text)}</p>${said ? `<p class="said" aria-hidden="true">${saidHtml(said)}</p>` : ''}${links.length ? `<p class="to">${links.map((l) => `<a href="${esc(l.href)}"${/^(https?:|.*\.pdf$)/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(l.text)}</a>`).join('')}</p>` : ''}`;

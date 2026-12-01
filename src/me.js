@@ -12,6 +12,13 @@ export const site = {
   email: 'singhrahulism@gmail.com',
   resume: 'resume.pdf',
   bot: 'Rezé',
+  quotes: [
+    ['My name\'s Reze. What\'s your name?', 'film'],
+    ['I\'m sure it\'ll be fun.', 'film'],
+    ['Yay! It\'s a promise, okay?', 'film'],
+    ['…I\'ve never met someone as interesting as you.', 'film'],
+    ['The country mouse or the city mouse. Which one would you rather be?', 'film'],
+  ],
   askUrl: 'https://reze.singhrahulism.workers.dev',
   asks: [
     { label: 'Hiring', items: ['What do you do now?', 'Where have you worked?', 'What was the impact at Neary?', 'Have you won any awards?', 'How do I contact you?'] },
