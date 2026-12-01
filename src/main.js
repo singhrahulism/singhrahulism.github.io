@@ -153,7 +153,7 @@ const start = route();
 let index = start.index ?? 0, view = 'work', entered = false;
 
 let scene = null;
-try { scene = createScene($('#stage'), { initialShape: projects[index].shape, reduced }); }
+try { scene = createScene($('#stage'), { initialShape: projects[index].shape, reduced, opening: site.opening }); }
 catch (e) { console.warn('3D unavailable, showing the flat version.', e); document.body.classList.add('flat'); }
 
 const GLYPHS = '/\\|-+=<>·:01';

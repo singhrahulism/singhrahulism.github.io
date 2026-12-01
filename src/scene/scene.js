@@ -11,6 +11,7 @@ import { buildStreet } from '../demos/street.js';
 import { PLACES, CHUNKS } from '../demos/exchange.js';
 import { people, walls, FLOOR_Y, EDGE, PERSON, RIPPLE, SWEEP, LINK } from '../demos/nearby.js';
 import { moonPoints } from './moon.js';
+import { pigeonPoints } from './pigeon.js';
 
 export const FACE_Y = 0.44;
 export const faceHeight = (w, h) => Math.min(h * 0.52, 520, w * 0.78);
@@ -136,7 +137,7 @@ function palette(hex, isDefault) {
   };
 }
 
-export function createScene(canvas, { initialShape, reduced }) {
+export function createScene(canvas, { initialShape, reduced, opening = 'moon' }) {
   const small = Math.min(innerWidth, innerHeight) < 600;
   const N = small ? 26000 : 64000;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -238,14 +239,16 @@ export function createScene(canvas, { initialShape, reduced }) {
   const aColFrom = new THREE.BufferAttribute(colFrom, 4, true).setUsage(THREE.DynamicDrawUsage), aColTo = new THREE.BufferAttribute(colTo, 4, true).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aColFrom', aColFrom); geo.setAttribute('aColTo', aColTo);
   geo.setAttribute('position', aFrom); geo.setAttribute('aTo', aTo); geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 4)); geo.setAttribute('aFace', new THREE.BufferAttribute(portraitPoints(N), 4));
-  const moon = moonPoints(N);
+  const bird = opening === 'pigeon', moon = bird ? pigeonPoints(N) : moonPoints(N);
+  if (bird) geo.setAttribute('aSkin', new THREE.BufferAttribute(moon.skin, 4, true));
   geo.setAttribute('aMoon', new THREE.BufferAttribute(moon.pos, 4)); geo.setAttribute('aMoonN', new THREE.BufferAttribute(moon.nor, 4));
-  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uMate: { value: people.map((p) => new THREE.Vector4(p.x, p.z, 0, 0)) }, uHome: { value: people.map((p) => new THREE.Vector4(p.x, p.z, p.r, 0)) }, uRip: { value: new THREE.Vector4() }, uSweep: { value: new THREE.Vector2() }, uLink: { value: new THREE.Vector4() }, uPriv: { value: 0 }, uClicks: { value: 0 }, uStill: { value: 0 }, uFlow: { value: -1 }, uAllow: { value: 0 }, uPack: { value: 1 }, uVerdict: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
+  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uBird: { value: bird ? 1 : 0 }, uNod: { value: 0.09 }, uDot: { value: (bird ? 1.3 : 1.12) * Math.sqrt((moon.area || 4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uMate: { value: people.map((p) => new THREE.Vector4(p.x, p.z, 0, 0)) }, uHome: { value: people.map((p) => new THREE.Vector4(p.x, p.z, p.r, 0)) }, uRip: { value: new THREE.Vector4() }, uSweep: { value: new THREE.Vector2() }, uLink: { value: new THREE.Vector4() }, uPriv: { value: 0 }, uClicks: { value: 0 }, uStill: { value: 0 }, uFlow: { value: -1 }, uAllow: { value: 0 }, uPack: { value: 1 }, uVerdict: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
   const DELAY = 0.45;
   const sculpture = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: pu,
     vertexShader: `
     attribute float aTag; uniform vec4 uMate[${people.length}],uHome[${people.length}],uRip,uLink; uniform vec2 uSweep; uniform float uPriv,uClicks,uStill; uniform float uFlow,uAllow,uPack,uVerdict; attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN,aColFrom,aColTo; varying vec4 vCol;
+    uniform float uBird,uNod; attribute vec4 aSkin; varying vec4 vSkin; varying vec3 vMN;
     uniform float uFace,uFill,uShow,uPort,uSway,uMoonSpin,uDot; uniform vec4 uPx,uPortPx; uniform vec3 uCamP,uCamR,uCamU,uCamF;
     varying float vF,vP,vV,vFill; varying vec2 vQ; varying float vLit,vAlb;
     uniform float uTime,uScale,uMorph,uSpin,uTilt,uPush,uSize,uGrow,uBurst,uFog,uLens,uClear,uSeen[5]; uniform vec4 uBox[5]; uniform vec3 uMouse,uCenter,uBurstAt;
@@ -338,14 +341,16 @@ export function createScene(canvas, { initialShape, reduced }) {
         float mp=sin(pk*3.14159), an=aRand.y*6.28318+mp*3.;
         w=mix(w,pw,pk)+(uCamR*cos(an)+uCamU*sin(an)*.6+uCamF*(aRand.w-.5))*mp*(.2+aRand.z*.6);
       }
-      float cm=cos(uMoonSpin),sm=sin(uMoonSpin),ct=cos(.32),st=sin(.32);
+      float cm=cos(uMoonSpin),sm=sin(uMoonSpin),ct=cos(mix(.32,.05,uBird)),st=sin(mix(.32,.05,uBird));
       vec3 mn=aMoonN.xyz,mg=aMoon.xyz;
       mn.xz=mat2(cm,-sm,sm,cm)*mn.xz; mg.xz=mat2(cm,-sm,sm,cm)*mg.xz;
       mn.xy=mat2(ct,st,-st,ct)*mn.xy; mg.xy=mat2(ct,st,-st,ct)*mg.xy;
       float fk=clamp(((1.-uFace)-(.5+mg.y*.5)*.34-aRand.x*.14)/.52,0.,1.); fk=1.-fk*fk*(3.-2.*fk);
       float phase=mix(2.12,.20,smoothstep(0.,1.,uFill));
       vec3 sun=vec3(-sin(phase)*cos(.30),-sin(phase)*sin(.30),cos(phase));
-      vLit=smoothstep(-.02,.58,dot(mn,sun))*smoothstep(-.10,.12,dot(mg,sun)); vAlb=aMoonN.w;
+      float nod=mix(0.,uNod,uBird); mn.yz=mat2(cos(nod),sin(nod),-sin(nod),cos(nod))*mn.yz; mg.yz=mat2(cos(nod),sin(nod),-sin(nod),cos(nod))*mg.yz;
+      if(uBird>.5){ phase=mix(1.62,.42,smoothstep(0.,1.,uFill)); sun=normalize(vec3(-sin(phase)*.9,.22+.30*uFill,cos(phase))); }
+      vLit=smoothstep(-.02,.58,dot(mn,sun))*mix(smoothstep(-.10,.12,dot(mg,sun)),1.,uBird); vAlb=aMoonN.w; vSkin=aSkin; vMN=mn;
       if(uFace>0.){
         vec3 v=mg*aMoon.w*.5*uPx.x;
         vec3 fw=uCamP+uCamF*(uPx.z-v.z)+uCamR*v.x+uCamU*(v.y+uPx.y);
@@ -358,11 +363,11 @@ export function createScene(canvas, { initialShape, reduced }) {
       float ps=uSize*mix(.55+aRand.z*.9,1.22+aRand.z*.4,vCol.a)*uScale/-mv.z, qs=aFace.w*uPortPx.w*2., ms=uDot*uPx.w*.5*(.62+.5*vLit);
       gl_PointSize=max(mix(mix(ps,qs,pk),ms,fk),1.);
       if(hd>.5&&fk<.03&&pk<.03)gl_Position=vec4(2.,2.,2.,1.);
-      if(fk>.97&&mg.z<-.12)gl_Position=vec4(2.,2.,2.,1.);
+      if(fk>.97&&mix(mg.z,mn.z+.02,uBird)<-.12)gl_Position=vec4(2.,2.,2.,1.);
       if(fk<.03&&pk>.97&&aFace.w==0.)gl_Position=vec4(2.,2.,2.,1.);
     }`,
     fragmentShader: `
-    uniform float uPower,uFill,uShow,uTime; uniform vec3 uSoft,uHotA,uHotB; varying vec4 vCol; varying vec3 vL; varying float vHot,vR,vF,vP,vV,vFill,vLit,vAlb; varying vec2 vQ;
+    uniform float uBird; varying vec4 vSkin; varying vec3 vMN; uniform float uPower,uFill,uShow,uTime; uniform vec3 uSoft,uHotA,uHotB; varying vec4 vCol; varying vec3 vL; varying float vHot,vR,vF,vP,vV,vFill,vLit,vAlb; varying vec2 vQ;
     ${NOISE}
     void main(){
       vec2 q=gl_PointCoord*2.-1.; q.y=-q.y; float r=dot(q,q); if(r>1.)discard;
@@ -386,6 +391,12 @@ export function createScene(canvas, { initialShape, reduced }) {
         float warm=smoothstep(.30,1.,uFill);
         vec3 tint=mix(vec3(.66,.67,.68),vec3(1.0,.27,.06),warm);
         vec3 mc=tint*vLit*(.07+vAlb*vAlb*1.25)+vec3(.010,.016,.019)*(.5+vAlb*.6)*(1.-vLit);
+        if(uBird>.5){
+          vec3 skin=vSkin.rgb*vSkin.rgb, gray=vec3(dot(skin,vec3(.30,.55,.15)));
+          skin=mix(gray,skin,.30+.70*smoothstep(0.,.7,uFill));
+          float rim=pow(clamp(1.-vMN.z,0.,1.),3.);
+          mc=skin*(vLit*mix(.50,.56,uFill)*vAlb+.014+.07*uFill+vSkin.a*(.25+.5*uFill))+vec3(.05,.07,.085)*rim*.35*(1.-uFill)+vec3(.9,.34,.10)*rim*.16*uFill*vLit;
+        }
         c=mix(c,mc*smoothstep(1.,.40,r)*uShow,vF);
       }
       gl_FragColor=vec4(c,1.);
@@ -437,7 +448,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   grade.uniforms.uTime = u.uTime;
   composer.addPass(grade);
 
-  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, clicks: 0, lean: 0, leanTarget: 0, flow: -1, asked: null, phase: -1, flowing: false, fog: false, scan: false, sx: 0, sy: 0 };
+  const st = { hold: 0, moon: 0, look: 4, gaze: 0, turn: 0, face: -0.4, watch: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, clicks: 0, lean: 0, leanTarget: 0, flow: -1, asked: null, phase: -1, flowing: false, fog: false, scan: false, sx: 0, sy: 0 };
   let street = null;
   const seen = pu.uSeen.value, corner = new THREE.Vector3(), rects = Array.from({ length: 5 }, () => ({ x: 0, y: 0, w: 0, h: 0, seen: 0 }));
   function measure() {
@@ -541,7 +552,14 @@ export function createScene(canvas, { initialShape, reduced }) {
     ease(ringMat.color, target.ring, ck); tickMat.color.copy(ringMat.color).multiplyScalar(1.45);
     pu.uShow.value = Math.min(1, pu.uShow.value + dt / 0.9);
     pu.uFill.value = st.entered ? 1 : st.hold;
-    st.moon += dt * (reduced ? 0 : 0.14 + st.hold * 0.5); pu.uMoonSpin.value = st.moon;
+    if (bird) {
+      st.look -= dt;
+      if (st.look < 0) { const twitch = st.gaze === 0; st.look = twitch ? 0.7 : 4 + Math.random() * 2; st.gaze = twitch && !reduced ? (Math.random() < 0.5 ? -1 : 1) * (0.13 + Math.random() * 0.09) : 0; }
+      st.watch = damp(st.watch, st.pointer && !reduced ? 1 : 0, 2.5, dt);
+      st.face = damp(st.face, lerp(-0.4, st.cx * 0.8, st.watch), 6, dt); st.turn = damp(st.turn, st.gaze, 15, dt);
+      pu.uNod.value = damp(pu.uNod.value, 0.09 + st.cy * 0.13 * st.watch, 6, dt);
+      st.moon = st.face + st.turn; pu.uMoonSpin.value = st.moon;
+    } else { st.moon += dt * (reduced ? 0 : 0.14 + st.hold * 0.5); pu.uMoonSpin.value = st.moon; }
     pu.uPort.value = clamp(pu.uPort.value + (st.aboutTarget ? 1 : -1) * dt / (reduced ? 0.4 : 1.9), 0, 1);
     pu.uSway.value = reduced ? 0 : Math.sin(clock.t * 0.5) * 0.13 + st.cx * 0.16;
     if (st.entered && pu.uFace.value > 0) pu.uFace.value = Math.max(0, pu.uFace.value - dt / (reduced ? 0.4 : 2.3));

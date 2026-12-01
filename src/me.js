@@ -1,6 +1,7 @@
 export const site = {
   name: 'Rahul Singh',
   tagline: '',
+  opening: 'moon',
   gate: 'Hold to open',
   accent: '#ff7a3c',
   timeZone: 'Asia/Kolkata',
