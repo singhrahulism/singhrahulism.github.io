@@ -7,9 +7,9 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { shapes } from './shapes.js';
 import { portrait } from './portrait2.js';
-import { buildStreet } from './street.js';
-import { PLACES, CHUNKS } from './exchange.js';
-import { people, walls, FLOOR_Y, EDGE, PERSON, RIPPLE, SWEEP, LINK } from './nearby.js';
+import { buildStreet } from '../demos/street.js';
+import { PLACES, CHUNKS } from '../demos/exchange.js';
+import { people, walls, FLOOR_Y, EDGE, PERSON, RIPPLE, SWEEP, LINK } from '../demos/nearby.js';
 import { moonPoints } from './moon.js';
 
 export const FACE_Y = 0.44;

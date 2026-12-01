@@ -1,14 +1,14 @@
 import '@fontsource-variable/saira/wdth.css';
 import '@fontsource-variable/martian-mono';
 import './style.css';
-import { site, projects } from './content.js';
-import { createScene, faceHeight } from './scene.js';
+import { site, projects } from './me.js';
+import { createScene, faceHeight } from './scene/scene.js';
 import { createSound } from './sound.js';
-import { objects } from './street.js';
-import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './clicks.js';
-import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './exchange.js';
-import { moods, people, walls, wallUrl, buildNearby } from './nearby.js';
-import { choices, firstAvatar, shuffleAvatar, avatarCode, seedAvatar, seedCode, installLine, buildAvatar } from './avatar.js';
+import { objects } from './demos/street.js';
+import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './demos/clicks.js';
+import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './demos/exchange.js';
+import { moods, people, walls, wallUrl, buildNearby } from './demos/nearby.js';
+import { choices, firstAvatar, shuffleAvatar, avatarCode, seedAvatar, seedCode, installLine, buildAvatar } from './demos/avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
