@@ -1,11 +1,12 @@
 import './quick.css';
 import { site, projects } from './me.js';
+import { esc, slug } from './shared.js';
 
 export const quickHash = '#quick.html';
 
 const bare = (url) => url.replace(/^https?:\/\/(www\.)?/, '').split('&')[0];
 
-export function quickHtml(esc, slug) {
+export function quickHtml() {
   const out = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const isWork = (l) => l.label === 'Experience';
   return `<div class="page">

@@ -200,6 +200,9 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
   .scroll-hint i { display: inline-block; font-style: normal; margin-left: 6px; color: var(--accent); animation: nudge 1.6s ease-in-out infinite; }
   @keyframes nudge { 50% { transform: translateY(5px); } }
   .about h2 { margin: 18px 0 28px; }
+  .contacts { gap: 24px 12px; justify-content: space-between; }
+  .contacts > div:first-child { width: 100%; }
+  .contacts > div:not(:first-child) .big { font-size: 21px; }
   .about .lede { margin: -14px 0 28px; font-size: 17px; }
   .bio { font-size: 18px; }
   .panel { padding: 100px 20px 40px; border-left: 0; }
@@ -207,7 +210,7 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; } }
 @media (max-width: 767px) and (max-height: 740px) {
   .screen:first-child { padding-bottom: 58px; }
-  .contacts { gap: 16px 48px; }
+  .contacts { row-gap: 16px; }
   .contacts > div { gap: 3px; }
   .big { font-size: 21px; }
   .about h2 { margin: 12px 0 22px; font-size: 34px; }

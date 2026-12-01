@@ -2,6 +2,7 @@ import '@fontsource-variable/saira/wdth.css';
 import '@fontsource-variable/martian-mono';
 import './style.css';
 import { site, projects } from './me.js';
+import { esc, slug, storyHtml } from './shared.js';
 import { createScene, faceHeight } from './scene/scene.js';
 import { createDust } from './scene/dust.js';
 import { createSound } from './sound.js';
@@ -13,9 +14,7 @@ import { moods, people, walls, wallUrl, buildNearby } from './demos/nearby.js';
 import { choices, firstAvatar, shuffleAvatar, avatarCode, seedAvatar, seedCode, installLine, buildAvatar } from './demos/avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const slug = (p) => p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 function route() {
   const key = location.hash.slice(1).toLowerCase(), i = projects.findIndex((p) => slug(p) === key);
   return key === 'about' ? { view: 'about', deep: true } : { view: 'work', index: i < 0 ? undefined : i, deep: i >= 0 };
@@ -138,10 +137,10 @@ $('#app').innerHTML = `
   <p class="sum" data-p="summary"></p>
   <div class="story" data-p="story"></div>
   <dl data-p="facts"></dl>
-  <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a></div>
+  <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a><button class="box" data-share>Copy link</button></div>
 </dialog>
 
-<dialog class="sheet" aria-label="Quick view">${quickHtml(esc, slug)}</dialog>
+<dialog class="sheet" aria-label="Quick view">${quickHtml()}</dialog>
 
 <div class="gate">
   <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
@@ -402,15 +401,6 @@ addEventListener('popstate', () => {
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
 });
 
-function storyHtml({ numbers, problem, did, result, chart, example, award }) {
-  const top = chart && Math.max(...chart.rows.map((r) => r[1]));
-  return `${award ? `<p class="award"><b>${esc(award[0])}</b><span>${esc(award[1])}</span></p>` : ''}<ul class="nums">${numbers.map(([v, t]) => `<li><b>${esc(v)}</b><span>${esc(t)}</span></li>`).join('')}</ul>
-    <h3>The problem</h3><p>${esc(problem)}</p>
-    <h3>What I did</h3><ol>${did.map(([t, x]) => `<li><b>${esc(t)}</b>${esc(x)}</li>`).join('')}</ol>
-    ${example ? `<h3>${esc(example.title)}</h3><ul class="asks">${example.rows.map(([q, v, t]) => `<li><code>${esc(q)}</code><em class="${{ ALLOW: 'yes', SAME: 'yes', BEST: 'yes', DENY: 'no' }[v] || ''}">${esc(v)}</em><span>${esc(t)}</span></li>`).join('')}</ul><small>${esc(example.note)}</small>` : ''}
-    ${chart ? `<h3>${esc(chart.title)}</h3><table class="bars"><tbody>${chart.rows.map(([k, n, t], i) => `<tr style="--w:${((n / top) * 100).toFixed(1)}%;--d:${i * 70}ms"><th scope="row">${esc(k)}</th><td>${esc(t)}<i aria-hidden="true"></i></td><td>${n}</td></tr>`).join('')}</tbody></table>` : ''}
-    <h3>The result</h3><p>${esc(result)}</p>`;
-}
 function openPanel() {
   const p = projects[index];
   for (const k of ['type', 'year', 'title', 'summary']) { const el = $(`[data-p="${k}"]`); el.textContent = (k === 'summary' && p.story?.lead) || p[k]; el.hidden = !p[k]; }
@@ -453,6 +443,11 @@ document.addEventListener('click', async (e) => {
   else if ('open' in d) openPanel();
   else if ('close' in d) panel.close();
   else if ('try' in d) { panel.close(); setStudio(true); }
+  else if ('share' in d) {
+    const url = new URL(`${import.meta.env.BASE_URL}${slug(projects[index])}/`, location.origin).href;
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { b.textContent = url; }
+    setTimeout(() => (b.textContent = 'Copy link'), 1800);
+  }
   else if ('copy' in d) {
     const n = $('[data-copied]');
     try { await navigator.clipboard.writeText(site.email); n.textContent = 'Copied'; } catch { location.href = `mailto:${site.email}`; }

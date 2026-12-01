@@ -137,6 +137,7 @@ function palette(hex, isDefault) {
   };
 }
 
+const NAV_END = 94; // phones: the portrait starts below the nav row
 export function createScene(canvas, { initialShape, reduced, opening = 'moon' }) {
   const small = Math.min(innerWidth, innerHeight) < 600;
   const N = small ? 26000 : 64000;
@@ -590,7 +591,8 @@ export function createScene(canvas, { initialShape, reduced, opening = 'moon' })
     camera.matrixWorld.extractBasis(pu.uCamR.value, pu.uCamU.value, pu.uCamF.value); pu.uCamF.value.negate(); pu.uCamP.value.copy(camera.position);
     if (pu.uPort.value > 0) {
       const D = camera.position.distanceTo(CENTER) * 0.6, px = (2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H, ph = portraitHeight(W, H);
-      pu.uPortPx.value.set(ph * px, 0, D, ph * dpr);
+      const drop = W < 768 ? Math.max(0, NAV_END - (H * 0.3 - ph / 2)) : 0;
+      pu.uPortPx.value.set(ph * px, -drop * px, D, ph * dpr);
     }
     if (pu.uFace.value > 0) {
       const D = camera.position.distanceTo(CENTER) * 0.6, px = (2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H, ph = faceHeight(W, H);
