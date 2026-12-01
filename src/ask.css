@@ -12,13 +12,14 @@
 .tips, .tips div { display: grid; gap: 12px; } .tips div { gap: 5px; min-width: 0; } .tips .dim { font: 400 11px/1.75 var(--mono); } .tips p { display: flex; flex-wrap: wrap; gap: 6px; } .talk .chip { padding: 6px 10px; font: 400 14px/1.4 var(--display); }
 .chat { display: contents; } .reply { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; } .reply:empty { display: none; }
 .reply .asked { margin-bottom: 4px; font-size: 14px; color: var(--ink-3); }
+.reply .ai { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line); font: 400 10px/1.6 var(--mono); white-space: nowrap; } .fine { margin-top: -6px; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
 .reply .to { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; } .reply a { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; } .reply a:hover { color: var(--accent); }
 .talk form { display: flex; gap: 8px; } .talk input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 400 17px/1.4 var(--display); outline: 0; } .talk input:focus { border-color: var(--accent); } .talk input::placeholder { color: var(--ink-3); }
 @media (max-width: 767px), (max-height: 520px) {
   .talk { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; gap: 14px; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); border: 0; background: #05090b; outline: 0; }
   .talk [data-hush] { top: max(16px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); padding: 10px 14px; }
   .bird { gap: 12px; min-height: 40px; padding-right: 108px; } .bird img { width: 34px; height: 34px; } .bird h2 { font-size: 22px; } .bird p { display: none; }
-  .talk form { order: 1; } .talk input { padding: 11px 14px; } .talk form .box { padding: 0 18px; }
+  .talk form, .fine { order: 1; } .fine { font-size: 12px; } .talk input { padding: 11px 14px; } .talk form .box { padding: 0 18px; }
   .chat { order: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; margin: 0 -20px; padding: 6px 20px max(28px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   .reply { order: -1; flex: none; overflow: visible; padding: 14px 16px; border: 1px solid var(--line); border-left: 2px solid var(--accent); } .reply .to { gap: 2px 20px; margin-top: 8px; } .reply a { padding: 6px 0; }
   .tips { flex: none; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px 32px; align-items: start; } .tips div { gap: 2px; } .tips p { display: block; }

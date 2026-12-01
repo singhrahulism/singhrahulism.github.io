@@ -7,7 +7,7 @@ import { createScene, faceHeight } from './scene/scene.js';
 import { createDust } from './scene/dust.js';
 import { createSound } from './sound.js';
 import { quickHash, quickHtml } from './quick.js';
-import { answer, askHtml, replyHtml } from './ask.js';
+import { answer, askAi, askHtml, isFixed, replyHtml } from './ask.js';
 import './ask.css';
 import { objects } from './demos/street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './demos/clicks.js';
@@ -406,14 +406,25 @@ addEventListener('popstate', () => {
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
 });
 
-function askPigeon(question) {
-  const a = answer(question); if (!a) return;
-  const out = $('.reply', talk); out.innerHTML = replyHtml(question, a); out.scrollTop = out.parentElement.scrollTop = 0; sound.tick(question.length);
+let asking = null;
+async function askPigeon(question, typed) {
+  const own = answer(question); if (!own) return;
+  asking?.abort(); asking = null; sound.tick(question.length);
+  if (!typed || isFixed(question)) return showReply(question, own);
+  const mine = asking = new AbortController(), late = setTimeout(() => mine.abort(), 4000);
+  showReply(question, { text: 'Thinking…' });
+  const a = await askAi(question, mine.signal).catch(() => own);
+  clearTimeout(late);
+  if (asking === mine) { asking = null; showReply(question, a); }
+}
+function showReply(question, a) {
+  const out = $('.reply', talk); out.innerHTML = replyHtml(question, a); out.scrollTop = out.parentElement.scrollTop = 0;
   const bird = $('.bird img', talk); bird.classList.remove('nod'); void bird.offsetWidth; bird.classList.add('nod');
 }
 function openTalk() { $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); $('.chat', talk).scrollTop = 0; (matchMedia('(hover: hover)').matches ? $('input', talk) : talk).focus(); }
-$('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim()); box.value = ''; if (!matchMedia('(hover: hover)').matches) box.blur(); });
+$('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim(), true); box.value = ''; if (!matchMedia('(hover: hover)').matches) box.blur(); });
 talk.addEventListener('click', (e) => { if (e.target === talk) talk.close(); });
+talk.addEventListener('close', () => { asking?.abort(); asking = null; });
 
 function openPanel() {
   const p = projects[index];
