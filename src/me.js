@@ -1,7 +1,7 @@
 export const site = {
   name: 'Rahul Singh',
   tagline: '',
-  opening: 'moon',
+  opening: 'pigeon',
   gate: 'Hold to open',
   accent: '#ff7a3c',
   timeZone: 'Asia/Kolkata',
@@ -10,6 +10,7 @@ export const site = {
   headline: 'The engineer you call first.',
   subtitle: 'I build apps, websites and the systems behind them, from the first idea to launch.',
   email: 'singhrahulism@gmail.com',
+  resume: 'resume.pdf',
   socials: [
     { label: 'LinkedIn', handle: 'singhrahulism', url: 'https://linkedin.com/in/singhrahulism' },
     { label: 'GitHub', handle: 'singhrahulism', url: 'https://github.com/singhrahulism' },

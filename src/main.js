@@ -110,6 +110,7 @@ $('#app').innerHTML = `
       <div class="contacts">
         <div><span class="dim">[ Email ]</span><button class="big" data-copy>${esc(site.email)}</button><small data-copied aria-live="polite">${copyHint}</small></div>
         ${site.socials.map((x) => `<div><span class="dim">[ ${esc(x.label)} ]</span><a class="big" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.handle)}</a><small>Open profile ↗</small></div>`).join('')}
+        ${site.resume ? `<div><span class="dim">[ Resume ]</span><a class="big" href="${esc(import.meta.env.BASE_URL + site.resume)}" target="_blank" rel="noopener">${esc(site.resume)}</a><small>Open PDF ↗</small></div>` : ''}
       </div>
       <p class="more dim">↓ Scroll down</p>
     </div>
