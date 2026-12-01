@@ -30,7 +30,7 @@ export const site = {
 };
 
 export const projects = [
-  { title: 'Neary', type: 'Mobile app', year: '2026', shape: 'pin', color: '#4ade50', role: 'Founding Engineer', stack: ['React Native', 'TypeScript'],
+  { title: 'Neary', type: 'Mobile app', year: '2026', shape: 'pin', demo: 'nearby', color: '#4ade50', role: 'Founding Engineer', stack: ['React Native', 'TypeScript'],
     summary: 'A cross-platform mobile app, live on Google Play. I own its architecture, development and technical direction, and improved performance by 40% while cutting bugs by 35%.',
     url: 'https://play.google.com/store/apps/details?id=com.nearyindia.app&hl=en_IN' },
   { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', demo: 'exchange', color: '#4cc9f0', role: '', stack: ['RAG', 'Vector search'],

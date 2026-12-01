@@ -7,6 +7,7 @@ import { createSound } from './sound.js';
 import { objects } from './street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, rate, buildSlabs } from './clicks.js';
 import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './exchange.js';
+import { moods, people, walls, wallUrl, buildNearby } from './nearby.js';
 import { choices, firstAvatar, shuffleAvatar, avatarCode, installLine, buildAvatar } from './avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -83,6 +84,18 @@ $('#app').innerHTML = `
       </div>
       <footer><button class="box go" data-studio="ask">Send request</button></footer>
     </section>
+    <section class="studio trade near" data-demo="nearby" aria-label="Look around" inert>
+      <header><h2>Look around</h2><button class="box" data-studio="close">Done</button></header>
+      <div class="rows">
+        <div class="row" role="group" aria-label="Your mood"><span class="dim">Mood</span><div>${moods.map((m, i) => `<button class="chip" data-mood="${i}">${m}</button>`).join('')}</div></div>
+        <p class="verdict" aria-live="polite"><b></b><span></span></p>
+        <ol class="found folks" aria-label="People nearby"><li class="group dim" hidden>Same mood</li><li class="group dim" hidden>Also nearby</li>${people.map((p, i) => `<li hidden><button data-wave="${i}"><i></i><span>${p.name}</span><small></small></button></li>`).join('')}</ol>
+        <p class="note dim">Sample people, not real users. This never asks for your location.</p>
+      </div>
+      <footer><button class="box go" data-studio="look">Look around</button><button class="box" data-studio="private" aria-pressed="false" disabled>What is shared</button></footer>
+    </section>
+    <div class="folk" aria-hidden="true">${people.map((p, i) => `<button tabindex="-1" data-wave="${i}"></button>`).join('')}</div>
+    <div class="walls">${walls.map((w) => `<a href="${wallUrl}" target="_blank" rel="noopener" aria-label="About ${w.meters} meters, Wall ${w.name}. Opens Attack on Titan on MyAnimeList"><b>~${w.meters} m</b><i>Wall ${w.name}</i></a>`).join('')}</div>
     <div class="spots" aria-hidden="true"><span>HR</span><span>Exchange</span><span>Analytics</span></div>
     <div class="dets" aria-hidden="true">${objects.map((o) => `<div class="det"><i></i><b>${o}</b></div>`).join('')}</div>
   </main>
@@ -166,7 +179,7 @@ function paint() {
   setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
-  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ fog: 'Clear the fog', clicks: 'Place an ad', exchange: 'Ask for data' }[p.demo] || 'Make your own'}`;
+  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ nearby: 'Look around', fog: 'Clear the fog', clicks: 'Place an ad', exchange: 'Ask for data' }[p.demo] || 'Make your own'}`;
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
 function navigate(v, i, mode) {
@@ -203,12 +216,13 @@ function setStudio(on, leaving = false) {
   const was = studio; studio = on ? projects[index].demo : null;
   document.body.classList.toggle('in-studio', on); document.body.classList.toggle('in-fog', studio === 'fog');
   $$('.studio').forEach((s) => { const open = s.dataset.demo === studio; s.classList.toggle('open', open); s.inert = !open; });
-  label.inert = on; scene?.setStudio(on, { clicks: 0.28, exchange: 0.14 }[studio] || 0, studio === 'exchange');
+  label.inert = on; scene?.setStudio(on, { clicks: 0.28, exchange: 0.14, nearby: 0.46 }[studio] || 0, studio === 'exchange' || studio === 'nearby');
+  document.body.classList.toggle('in-near', studio === 'nearby'); if (was === 'nearby') { scene.setNear(false); document.body.classList.remove('in-walls'); }
   document.body.classList.toggle('in-trade', studio === 'exchange'); if (was === 'exchange') scene.resetFlow();
   if (was === 'fog') scene.setFog(false);
-  if (['fog', 'clicks', 'exchange'].includes(was)) { if (!leaving) scene.setProject(projects[index].shape); }
+  if (['fog', 'clicks', 'exchange', 'nearby'].includes(was)) { if (!leaving) scene.setProject(projects[index].shape); }
   if (on) {
-    if (studio === 'fog') { scene.setFog(true); paintFog(); } else if (studio === 'clicks') paintAd(); else if (studio === 'exchange') { scene.resetFlow(); paintAsk(true); scene.setCustom('exchange', buildExchange); } else paintAvatar();
+    if (studio === 'nearby') openNear(); else if (studio === 'fog') { scene.setFog(true); paintFog(); } else if (studio === 'clicks') paintAd(); else if (studio === 'exchange') { scene.resetFlow(); paintAsk(true); scene.setCustom('exchange', buildExchange); } else paintAvatar();
     sound.move(index); $('.studio.open [data-studio="close"]').focus({ preventScroll: true });
   } else if (!leaving) $('.make').focus({ preventScroll: true });
 }
@@ -232,7 +246,81 @@ function paintAsk(clear) {
   $$('[data-ask]').forEach((b) => b.setAttribute('aria-pressed', ask[b.dataset.ask] === +b.dataset.val));
   if (clear) { $$('[data-clause]').forEach((c) => (c.className = '')); say('', ''); }
 }
-function say(head, text, kind = '') { const v = $('.verdict'); v.className = `verdict ${kind}`; v.firstChild.textContent = head; v.lastChild.textContent = text; }
+function say(head, text, kind = '') { const v = $('.studio.open .verdict'); v.className = `verdict ${kind}`; v.firstChild.textContent = head; v.lastChild.textContent = text; }
+const near = { mood: 0, found: new Set(), state: {}, looked: false, hidden: false };
+const others = () => people.map((p, i) => i).filter((i) => people[i].mood === near.mood);
+function paintNear() {
+  $$('[data-mood]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.mood === near.mood));
+  const ol = $('.folks'), items = $$('.folks [data-wave]'), heads = $$('.folks .group');
+  if (ol.dataset.mood !== `${near.mood}`) {
+    ol.dataset.mood = near.mood;
+    const rows = [...items].sort((a, b) => a.dataset.wave - b.dataset.wave).map((b) => b.parentNode), same = others();
+    ol.append(heads[0], ...same.map((i) => rows[i]), heads[1], ...rows.filter((r, i) => !same.includes(i)));
+  }
+  [true, false].forEach((same, k) => { heads[k].hidden = ![...near.found].some((i) => (people[i].mood === near.mood) === same); });
+  items.forEach((b) => {
+    const i = +b.dataset.wave, p = people[i], s = near.state[i]; b.parentNode.hidden = !near.found.has(i);
+    b.classList.toggle('on', p.mood === near.mood); b.classList.toggle('yes', s === 'Connected'); b.classList.toggle('wait', s === 'Pending');
+    b.lastChild.textContent = s || `${moods[p.mood]} · ~${p.meters} m`;
+    b.setAttribute('aria-label', s === 'Connected' ? `Disconnect from ${p.name}` : s ? `${p.name}, ${s}` : `Wave at ${p.name}, ${moods[p.mood]}, about ${p.meters} meters away`);
+  });
+  $$('.folk button').forEach((b, i) => {
+    const p = people[i]; b.textContent = p.name;
+    b.classList.toggle('yes', !near.hidden && near.state[i] === 'Connected'); b.classList.toggle('wait', !near.hidden && near.state[i] === 'Pending');
+    b.hidden = near.hidden || !near.found.has(i) || (p.mood !== near.mood && !near.state[i]);
+  });
+  document.body.classList.toggle('in-walls', near.hidden);
+  const b = $('[data-studio="private"]'); b.disabled = !near.looked; b.setAttribute('aria-pressed', near.hidden); b.textContent = near.hidden ? 'Back to people' : 'What is shared';
+  $('[data-studio="look"]').textContent = near.looked ? 'Look again' : 'Look around';
+}
+function clearNear() { near.next = -1; clearTimeout(near.wait); near.found.clear(); near.state = {}; near.looked = near.hidden = false; }
+function openNear() { clearNear(); scene.setMood(near.mood); scene.setNear(true, buildNearby); say('Set your mood', 'Then look around for people who share it.'); paintNear(); }
+function waveNext(delay) {
+  if (near.next < 0) return;
+  clearTimeout(near.wait);
+  near.wait = setTimeout(() => { const n = near.next; near.next = -1; delete near.state[n]; waveAt(n); }, delay);
+}
+function partWith(i) {
+  if (near.hidden) toggleNear();
+  delete near.state[i]; scene.part(i); sound.no();
+  say('Disconnected', `${people[i].name} is not told. You can wave again any time.`); paintNear();
+  if (!scene.waving()) waveNext(1400);
+}
+function waveAt(i) {
+  if (near.state[i] === 'Connected') return partWith(i);
+  if (near.state[i] === 'Next') { near.next = -1; clearTimeout(near.wait); delete near.state[i]; return paintNear(); }
+  if (near.state[i] || !near.looked) return;
+  if (near.hidden) toggleNear();
+  if (!scene.wave(i)) {
+    if (near.next >= 0) delete near.state[near.next];
+    near.next = i; near.state[i] = 'Next'; sound.tick(i); return paintNear();
+  }
+  near.state[i] = 'Waving'; say(`Waving at ${people[i].name}`, 'A small hello. They can answer, or not.'); sound.wave(); paintNear();
+  if (innerWidth < 768) $('.studio.open .rows').scrollTop = 0;
+}
+function onNear(what, i) {
+  if (studio !== 'nearby') return;
+  const p = people[i];
+  if (what === 'found') { near.found.add(i); sound.tick(i); }
+  else if (what === 'done') { near.looked = true; const o = others().map((k) => people[k].name); say(`${people.length} people nearby`, `${o.join(' and ')} ${o.length > 1 ? 'share' : 'shares'} your mood. Choose someone to wave at.`); }
+  else if (what === 'seen') { near.state[i] = 'Waiting'; if (!near.hidden) say(`Waved at ${p.name}`, 'Waiting to see if they wave back.'); }
+  else if (what === 'pending') { near.state[i] = 'Pending'; if (!near.hidden) say('Request pending', `${p.name} has not answered yet. Nobody has to.`); sound.tick(0); }
+  else if (what === 'bond') { near.state[i] = 'Connected'; if (!near.hidden) say(`${p.name} waved back`, 'You are now connected.', 'yes'); sound.wave(); }
+  else if (what === 'met') { if (!near.hidden) say('Say hello', `You and ${p.name} met in real life. That is the whole point.`, 'yes'); sound.meet(); }
+  if (what === 'pending' || what === 'met') waveNext(1400);
+  paintNear();
+}
+function toggleNear() {
+  near.hidden = !near.hidden; scene.setPrivate(near.hidden); sound.gather(index);
+  if (near.hidden) say('Roughly how far', 'Never exactly where. Your location is only ever shown as a rough distance.');
+  else say('Back to people', 'Choose someone to wave at.');
+  paintNear();
+}
+function drawFolk() {
+  if (studio !== 'nearby') return;
+  scene.walls().forEach((w, i) => ($('.walls').children[i].style.transform = `translate(${w.x}px, ${w.y}px) translate(${['-12%, -50%', '-72%, -20%', '-50%, -95%'][i]})`));
+  const s = scene.folk(); $$('.folk button').forEach((el, i) => (el.style.transform = `translate(${s[i].x}px, ${s[i].y}px) translate(-50%, -100%)`));
+}
 let sent = [];
 function onFlow(phase, ok) {
   if (studio !== 'exchange') return;
@@ -300,8 +388,12 @@ document.addEventListener('click', async (e) => {
   if (d.studio === 'shuffle') { avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
   if (d.studio === 'refog') { scene.refog(); sound.gather(index); return paintFog(); }
   if (d.studio === 'mix' || d.studio === 'best') { ad = d.studio === 'mix' ? shuffleAd() : { ...bestAd }; sound.gather(index); return paintAd(); }
-  if (d.studio === 'ask') { sent = broken(ask); paintAsk(true); $('.verdict').scrollIntoView({ block: 'nearest' }); return scene.request(!sent.length); }
+  if (d.studio === 'ask') { sent = broken(ask); paintAsk(true); $('.studio.open .verdict').scrollIntoView({ block: 'nearest' }); return scene.request(!sent.length); }
   if (d.ask) { if (ask[d.ask] !== +d.val) { ask = { ...ask, [d.ask]: +d.val }; sound.tick(+d.val); paintAsk(false); } return; }
+  if (d.studio === 'look') { clearNear(); scene.lookAround(); say('Looking around', 'Finding people near you.'); sound.gather(index); return paintNear(); }
+  if (d.studio === 'private') return toggleNear();
+  if (d.wave) return waveAt(+d.wave);
+  if (d.mood) { near.mood = +d.mood; scene.setMood(near.mood); sound.tick(near.mood); return paintNear(); }
   if (d.ad) { if (ad[d.ad] !== +d.val) { ad = { ...ad, [d.ad]: +d.val }; sound.tick(+d.val); paintAd(); } return; }
   if (d.find) return scene.reveal(+d.find);
   if (d.opt) {
@@ -428,5 +520,5 @@ addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip,
 addEventListener('keyup', () => (held = false));
 $('.hold')?.addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
 
-if (scene) { scene.onFlow = onFlow; scene.onSeen = (i) => { found.add(i); paintFog(false); sound.tick(i); if (found.size === objects.length) sound.gather(index); };
-  scene.onFrame = () => { drawLeader(); drawBoxes(); drawSpots(); sound.spin(scene.speed()); }; scene.start(); }
+if (scene) { scene.onFlow = onFlow; scene.onNear = onNear; scene.onSeen = (i) => { found.add(i); paintFog(false); sound.tick(i); if (found.size === objects.length) sound.gather(index); };
+  scene.onFrame = () => { drawLeader(); drawBoxes(); drawSpots(); drawFolk(); sound.spin(scene.speed()); }; scene.start(); }

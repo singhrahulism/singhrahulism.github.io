@@ -9,6 +9,7 @@ import { shapes } from './shapes.js';
 import { portrait } from './portrait2.js';
 import { buildStreet } from './street.js';
 import { PLACES, CHUNKS } from './exchange.js';
+import { people, walls, FLOOR_Y, EDGE, PERSON, RIPPLE, SWEEP, LINK } from './nearby.js';
 import { moonPoints } from './moon.js';
 
 export const FACE_Y = 0.44;
@@ -239,12 +240,12 @@ export function createScene(canvas, { initialShape, reduced }) {
   geo.setAttribute('position', aFrom); geo.setAttribute('aTo', aTo); geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 4)); geo.setAttribute('aFace', new THREE.BufferAttribute(portraitPoints(N), 4));
   const moon = moonPoints(N);
   geo.setAttribute('aMoon', new THREE.BufferAttribute(moon.pos, 4)); geo.setAttribute('aMoonN', new THREE.BufferAttribute(moon.nor, 4));
-  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uFlow: { value: -1 }, uAllow: { value: 0 }, uPack: { value: 1 }, uVerdict: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
+  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uMate: { value: people.map((p) => new THREE.Vector4(p.x, p.z, 0, 0)) }, uHome: { value: people.map((p) => new THREE.Vector4(p.x, p.z, p.r, 0)) }, uRip: { value: new THREE.Vector4() }, uSweep: { value: new THREE.Vector2() }, uLink: { value: new THREE.Vector4() }, uPriv: { value: 0 }, uFlow: { value: -1 }, uAllow: { value: 0 }, uPack: { value: 1 }, uVerdict: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
   const DELAY = 0.45;
   const sculpture = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: pu,
     vertexShader: `
-    attribute float aTag; uniform float uFlow,uAllow,uPack,uVerdict; attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN,aColFrom,aColTo; varying vec4 vCol;
+    attribute float aTag; uniform vec4 uMate[${people.length}],uHome[${people.length}],uRip,uLink; uniform vec2 uSweep; uniform float uPriv; uniform float uFlow,uAllow,uPack,uVerdict; attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN,aColFrom,aColTo; varying vec4 vCol;
     uniform float uFace,uFill,uShow,uPort,uSway,uMoonSpin,uDot; uniform vec4 uPx,uPortPx; uniform vec3 uCamP,uCamR,uCamU,uCamF;
     varying float vF,vP,vV,vFill; varying vec2 vQ; varying float vLit,vAlb;
     uniform float uTime,uScale,uMorph,uSpin,uTilt,uPush,uSize,uGrow,uBurst,uFog,uLens,uClear,uSeen[5]; uniform vec4 uBox[5]; uniform vec3 uMouse,uCenter,uBurstAt;
@@ -263,7 +264,26 @@ export function createScene(canvas, { initialShape, reduced }) {
       p+=normalize(p+1e-4)*(vn(p*1.6+uTime*.25)-.5)*.07*(1.-.75*vCol.a);
       p+=(aRand.yzw-.5)*.025*(1.-.6*vCol.a);
       p+=step(.972+.02*vCol.a,aRand.w)*(aRand.xyz-.5)*(.7+.4*sin(uTime*.5+aRand.y*20.));
-      if(aTag>.5){
+      float hd=0.;
+      if(uPriv>0.&&aTag<.5&&length(p.xz)>.26)vCol.rgb*=1.-.6*uPriv;
+      if(aTag>${PERSON - 0.5}){
+        vec3 at=p; const float G=${FLOOR_Y.toFixed(3)};
+        if(aTag<${RIPPLE - 0.5}){
+          int i=int(aTag-${PERSON - 0.5}); vec4 m=uMate[i],hm=uHome[i]; vec3 o=p-vec3(hm.x,G,hm.y);
+          at=vec3(m.x,G,m.y)+o*m.z; hd=step(m.z,.03);
+          vec3 cc=mix(mix(vec3(.62,.63,.58),vec3(1.,.47,.04),m.w),vec3(.05,.62,.12),hm.w);
+          float pk=clamp(uPriv*1.6-aRand.x*.6,0.,1.); pk=pk*pk*(3.-2.*pk); float an=aRand.y*6.28318+uTime*.04;
+          vec3 rg=vec3(cos(an),0.,sin(an))*(hm.z+(aRand.w-.5)*.075); rg.y=G+.2+(aRand.z-.5)*.06;
+          at=mix(at,rg,pk); vCol.rgb=mix(cc,vec3(.62,.85,.6),pk); at.y+=sin(pk*3.14159)*(.2+aRand.z*.5);
+        }else if(aTag<${SWEEP - 0.5}){
+          at=vec3(uRip.x,0.,uRip.y)+vec3(p.x*uRip.z,p.y,p.z*uRip.z); hd=step(uRip.w,aRand.x); vCol.rgb*=1.5;
+        }else if(aTag<${LINK - 0.5}){
+          at=vec3(p.x*uSweep.x,p.y,p.z*uSweep.x); hd=step(uSweep.y,aRand.x); vCol.rgb*=1.6;
+        }else{
+          at=vec3(uLink.x*p.x,p.y+sin(p.x*3.14159)*.22,uLink.y*p.x+p.z); hd=max(step(uLink.z,p.x),step(uLink.w,aRand.x)); vCol.rgb*=1.4;
+        }
+        p=mix(p,at,smoothstep(.75,1.,t)); hd*=step(.6,t);
+      }else if(aTag>.5){
         vec3 at=p,bs=PRV,vt=p; float sz=uPack;
         if(aTag<1.5){
           bs=CON; at=mix(CON+vec3(0.,.95,0.),EXC+vec3(0.,0.,.28),seg(.1,1.));
@@ -334,6 +354,7 @@ export function createScene(canvas, { initialShape, reduced }) {
       gl_Position=projectionMatrix*mv;
       float ps=uSize*mix(.55+aRand.z*.9,1.22+aRand.z*.4,vCol.a)*uScale/-mv.z, qs=aFace.w*uPortPx.w*2., ms=uDot*uPx.w*.5*(.62+.5*vLit);
       gl_PointSize=max(mix(mix(ps,qs,pk),ms,fk),1.);
+      if(hd>.5&&fk<.03&&pk<.03)gl_Position=vec4(2.,2.,2.,1.);
       if(fk>.97&&mg.z<-.12)gl_Position=vec4(2.,2.,2.,1.);
       if(fk<.03&&pk>.97&&aFace.w==0.)gl_Position=vec4(2.,2.,2.,1.);
     }`,
@@ -427,6 +448,50 @@ export function createScene(canvas, { initialShape, reduced }) {
       }
       Object.assign(rects[i], { x: x0 - 4, y: y0 - 4, w: x1 - x0 + 8, h: y1 - y0 + 8, seen: seen[i] });
     });
+  }
+  const near = { on: false, look: -1, who: -1, t: 0, priv: false, mood: 0, stage: 0, rip: 0 }, mates = people.map(() => ({ found: false, bond: false }));
+  const spot = new THREE.Vector3();
+  function place(x, y, z) {
+    const c = Math.cos(st.spin), s = Math.sin(st.spin), ct = Math.cos(pu.uTilt.value), sn = Math.sin(pu.uTilt.value), rx = c * x + s * z, rz = -s * x + c * z;
+    spot.set(rx, ct * y - sn * rz, sn * y + ct * rz).multiplyScalar(pu.uGrow.value).add(CENTER).project(camera);
+    return { x: (spot.x * .5 + .5) * W, y: (-spot.y * .5 + .5) * H };
+  }
+  const soft = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  function resetNear() {
+    Object.assign(near, { look: -1, who: -1, t: 0, priv: false, stage: 0 });
+    mates.forEach((m, i) => { m.found = m.bond = false; pu.uMate.value[i].set(people[i].x, people[i].z, 0, 0); pu.uHome.value[i].w = 0; });
+    pu.uRip.value.set(0, 0, 0, 0); pu.uSweep.value.set(0, 0); pu.uLink.value.set(0, 0, 0, 0); pu.uPriv.value = 0;
+  }
+  function stepNear(dt) {
+    const step = dt * (reduced ? 4 : 1), home = pu.uHome.value, mate = pu.uMate.value, rip = pu.uRip.value, link = pu.uLink.value;
+    if (near.look >= 0) {
+      near.look += step / 2.6;
+      const r = near.look * (EDGE + 0.05); pu.uSweep.value.set(Math.min(r, EDGE + 0.05), clamp((1.12 - near.look) * 8, 0, 1));
+      people.forEach((p, i) => { if (!mates[i].found && r > p.r) { mates[i].found = true; api.onNear?.('found', i); } });
+      if (near.look > 1.15) { near.look = -1; pu.uSweep.value.set(0, 0); api.onNear?.('done', -1); }
+    }
+    people.forEach((p, i) => {
+      mate[i].z = damp(mate[i].z, mates[i].found ? 1 : 0, 7, dt);
+      mate[i].w = damp(mate[i].w, p.mood === near.mood ? 1 : 0, 5, dt);
+      home[i].w = damp(home[i].w, mates[i].bond ? 1 : 0, 5, dt);
+      if (!mates[i].bond) { mate[i].x = damp(mate[i].x, p.x, 2.6, step); mate[i].y = damp(mate[i].y, p.z, 2.6, step); }
+    });
+    if (near.who >= 0) {
+      const i = near.who, p = people[i]; near.t += step;
+      const t = near.t, out = soft(0, 0.95, t), back = soft(1.7, 2.6, t), at = p.waves ? out - back : out, waiting = t > 0.95 && t < 1.7 ? Math.sin(((t - 0.95) / 0.75) * Math.PI) : 0;
+      rip.set(p.x * at, p.z * at, 1 + waiting * 0.7, clamp(t * 6, 0, 1) * (p.waves ? 1 - soft(2.5, 2.9, t) : 1 - soft(1.4, 2, t)));
+      const cue = (n, when, name) => { if (near.stage === n && t >= when) { near.stage = n + 1; api.onNear?.(name, i); } };
+      cue(0, 0.95, 'seen');
+      if (p.waves) {
+        if (near.stage === 1 && t >= 2.6) mates[i].bond = true;
+        cue(1, 2.6, 'bond');
+        const walk = soft(3.6, 5.2, t), r = lerp(p.r, 0.5, walk) / p.r;
+        if (mates[i].bond) { mate[i].x = p.x * r; mate[i].y = p.z * r; }
+        link.set(mate[i].x, mate[i].y, soft(2.5, 3.3, t) * 1.1, 1 - soft(4.6, 5.2, t));
+        cue(2, 5.2, 'met'); if (near.stage === 3) near.who = -1;
+      } else { cue(1, 2, 'pending'); if (near.stage === 2) near.who = -1; }
+    }
+    pu.uPriv.value = clamp(pu.uPriv.value + (near.priv ? 1 : -1) * step / 1.3, 0, 1);
   }
   let target = ORANGE;
   const ease = (color, to, k) => { color.r += (to[0] - color.r) * k; color.g += (to[1] - color.g) * k; color.b += (to[2] - color.b) * k; };
@@ -532,6 +597,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     }
     pu.uFlow.value = st.flow;
     pu.uVerdict.value = damp(pu.uVerdict.value, st.flow > 1.4 && st.asked === null ? (pu.uAllow.value > 0.5 ? 1 : -1) : 0, 8, dt);
+    if (near.on) stepNear(dt);
     if (st.fog) {
       measure();
       let sum = 0;
@@ -563,6 +629,18 @@ export function createScene(canvas, { initialShape, reduced }) {
       corner.set(rx, ct * yy - sn * rz, sn * yy + ct * rz).multiplyScalar(pu.uGrow.value).add(CENTER).project(camera);
       return { x: (corner.x * .5 + .5) * W, y: (-corner.y * .5 + .5) * H };
     }),
+    onNear: null,
+    setNear: (on, make) => { near.on = on; resetNear(); if (on) api.setCustom('nearby', make); },
+    lookAround: () => { resetNear(); near.look = 0; },
+    setMood: (m) => { near.mood = m; },
+    wave: (i) => { if (near.who >= 0 || near.look >= 0 || !mates[i].found || mates[i].bond) return false; near.who = i; near.t = near.stage = 0; pu.uLink.value.w = 0; return true; },
+    part: (i) => { mates[i].bond = false; if (near.who === i) { near.who = -1; pu.uRip.value.w = 0; pu.uLink.value.w = 0; } },
+    waving: () => near.who >= 0,
+    setPrivate: (on) => { near.priv = on; },
+    folk: () => people.map((p, i) => {
+      const m = pu.uMate.value[i]; return place(m.x, FLOOR_Y + 0.74, m.y);
+    }),
+    walls: () => walls.map((w) => place(w.x, FLOOR_Y + 0.22, w.z)),
     onSeen: null,
     setFog: (on) => {
       st.fog = on; st.scan = false;
