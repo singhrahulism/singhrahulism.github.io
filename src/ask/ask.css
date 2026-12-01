@@ -5,7 +5,7 @@
 @starting-style { .talk[open] { opacity: 0; transform: translateY(16px); } .talk[open]::backdrop { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .talk::backdrop { transition: none; } }
 .talk .box { flex: none; font: 400 11px/1.75 var(--mono); }
-.talk [data-hush] { position: absolute; top: 16px; right: 16px; padding: 6px 10px; }
+.talk [data-hush] { position: absolute; z-index: 1; top: 16px; right: 16px; padding: 6px 10px; }
 .bird > div { min-width: 0; } .bird { display: flex; gap: 14px; align-items: center; padding-right: 92px; } .bird img { flex: none; }
 .bird h2 { font: 300 24px/1.2 var(--display); letter-spacing: 0; } .bird p { font-size: 14px; line-height: 1.35; color: var(--ink-3); }
 .thought q { quotes: none; font-style: italic; color: var(--ink-2); } .thought cite { font: 400 10px/1.6 var(--mono); color: var(--ink-3); display: block; }

@@ -8,7 +8,21 @@ const knotAt = (t) => {
   const r = 1.18 + 0.48 * Math.cos(3 * t);
   return [r * Math.cos(2 * t), r * Math.sin(2 * t), 0.68 * Math.sin(3 * t)];
 };
+// a burst of ribbed glass fans: [direction, lean towards the viewer, length, half width, ribs]
+const FANS = [[68, 0.12, 2.3, 0.24, 9], [19, -0.1, 2.25, 0.27, 10], [190, 0.1, 2.35, 0.27, 10], [247, -0.06, 2.3, 0.24, 9], [140, -0.16, 1.9, 0.3, 10], [320, 0.2, 2.15, 0.17, 7], [93, 0.3, 1.5, 0.12, 8], [287, 0.24, 1.85, 0.09, 6], [163, 0.45, 1.55, 0.1, 7], [345, 0.5, 1.3, 0.13, 8],
+  [45, 0.95, 1.55, 0.2, 10], [160, 1.0, 1.5, 0.22, 10], [275, 0.95, 1.6, 0.2, 10], [10, -0.95, 1.6, 0.22, 11], [125, -0.9, 1.65, 0.22, 11], [235, -1.0, 1.55, 0.22, 11]];
+const chip = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); };
+const FAN_SUM = FANS.reduce((s, f) => s + f[2] * f[3], 0);
 export const shapes = {
+  burst: (n) => build(n, () => {
+    if (R() < 0.05) { const a = R() * TAU, u = R() * 2 - 1, q = Math.sqrt(1 - u * u), r = 0.2 * Math.cbrt(R()); return [r * q * Math.cos(a), r * u, r * q * Math.sin(a)]; }
+    let k = 0, pick = R() * FAN_SUM; while (k < FANS.length - 1 && (pick -= FANS[k][2] * FANS[k][3]) > 0) k++;
+    const [deg, lean, long, half, ribs] = FANS[k], between = R() < 0.28, x = between ? R() * ribs : Math.floor(R() * ribs) + 0.5 + (R() - 0.5) * 0.1, rib = Math.floor(x);
+    const end = long * (0.66 + 0.34 * chip(k, rib)), w = (x / ribs) * 2 - 1, edge = R();
+    const r = end * (edge < 0.3 ? 1 - 0.13 * R() ** 1.6 : between ? 0.3 + 0.7 * Math.sqrt(R()) : 0.1 + 0.9 * R() ** 0.8), t = r / long;
+    const a = (deg / 360) * TAU + w * half, out = lean + 0.1 * w * Math.sin(k * 2.3) + 0.16 * t * t * Math.sin(k * 1.7 + 1), curl = 0.035 * Math.cos((x - rib) * TAU) * t + 0.1 * w * w * t;
+    return [Math.cos(a) * Math.cos(out) * r, Math.sin(a) * Math.cos(out) * r, Math.sin(out) * r + curl];
+  }),
   knot: (n) => build(n, () => {
     const t = R() * TAU, p = knotAt(t), q = knotAt(t + 0.01);
     let T = [q[0]-p[0], q[1]-p[1], q[2]-p[2]]; const l = Math.hypot(...T); T = T.map(v => v / l);

@@ -3,7 +3,7 @@ import { esc, slug } from '../shared.js';
 
 const STOP = new Set('a about an and any are as at be been can could did do does for from had has have he her him his how i in is it its know like made make me most much my of on or other people rahul she singh tell than that the their them there they thing this to use used using want was way were what when where which who why will with work worked would you your'.split(' '));
 const ALIAS = { js: 'javascript', ts: 'typescript', cpp: 'c++', node: 'node js', nodejs: 'node js', reactjs: 'react', sklearn: 'scikit learn', py: 'python', github: 'github', cv: 'resume', mail: 'email' };
-const norm = (s) => ` ${s.toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim()} `;
+const norm = (s) => ` ${s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim()} `;
 const plainQuestion = (s) => ` ${norm(s).replace(/ node js /g, ' nodejs ').trim().split(' ').map((w) => ALIAS[w] ?? w).join(' ')} `;
 const stem = (w) => w.replace(/(ing|ed|es|s)$/, '');
 const tokens = (s) => [...new Set(norm(s).trim().split(' ').filter((w) => w.length > 2 && !STOP.has(w)).map(stem))];

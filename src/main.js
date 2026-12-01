@@ -139,7 +139,7 @@ $('#app').innerHTML = `
   <p class="sum" data-p="summary"></p>
   <div class="story" data-p="story"></div>
   <dl data-p="facts"></dl>
-  <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a><button class="box" data-share>Copy link</button></div>
+  <div class="ends"><button class="box go" data-try></button><button class="box" data-bird data-talk>Ask ${esc(site.bot)}</button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a><button class="box" data-share>Copy link</button></div>
 </dialog>
 
 <dialog class="talk" tabindex="-1" aria-label="${esc(site.bot)}">${site.asks?.length ? askHtml() : ''}</dialog>
@@ -191,7 +191,7 @@ function paint() {
   setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
-  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ nearby: 'Look around', fog: 'Clear the fog', clicks: 'Will they click?', exchange: 'Ask for data' }[p.demo] || 'Make your own'}`;
+  const talks = p.talk && site.asks?.length; $('.make').hidden = !talks && !(p.demo && scene); $('.make').textContent = `→ ${talks ? `Ask ${site.bot}` : { nearby: 'Look around', fog: 'Clear the fog', clicks: 'Will they click?', exchange: 'Ask for data' }[p.demo] || 'Make your own'}`;
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
 function navigate(v, i, mode) {
@@ -441,7 +441,7 @@ function openPanel() {
   const p = projects[index];
   for (const k of ['type', 'year', 'title', 'summary']) { const el = $(`[data-p="${k}"]`); el.textContent = (k === 'summary' && p.story?.lead) || p[k]; el.hidden = !p[k]; }
   $('[data-p="story"]').hidden = !p.story; $('[data-p="story"]').innerHTML = p.story ? storyHtml(p.story, import.meta.env.BASE_URL) : '';
-  const t = $('[data-try]'); t.hidden = !(p.demo && scene); t.textContent = $('.make').textContent;
+  const t = $('[data-try]'); t.hidden = !(p.demo && scene); t.textContent = $('.make').textContent; $('[data-talk]').hidden = !p.talk || !site.asks?.length;
   $('[data-p="facts"]').innerHTML = [['Role', p.role ? [p.role] : []], ['Stack', p.stack]].filter(([, v]) => v.length)
     .map(([k, v]) => `<dt>${k}:</dt><dd>${v.map((s) => `<span>${esc(s)}</span>`).join('')}</dd>`).join('');
   const a = $('[data-p="url"]'); a.hidden = !p.url; if (p.url) a.href = p.url;
@@ -454,6 +454,7 @@ document.addEventListener('click', async (e) => {
   const d = b.dataset;
   if ('sound' in d) { sound.toggle(); markSound(); return; }
   if (!entered) return;
+  if (d.studio === 'open' && projects[index].talk) return openTalk();
   if (d.studio === 'open' || d.studio === 'close') return setStudio(d.studio === 'open');
   if (d.studio === 'copy') return copyAvatar(b);
   if (d.studio === 'shuffle') { unname(); avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
@@ -472,7 +473,7 @@ document.addEventListener('click', async (e) => {
     unname(); avatar = { ...avatar, [d.opt]: d.val }; if (d.opt === 'hairStyle') avatar.hatStyle = 'none';
     sound.tick([...b.parentNode.children].indexOf(b)); return paintAvatar();
   }
-  if ('bird' in d) return openTalk();
+  if ('bird' in d) { if (panel.open) panel.close(); return openTalk(); }
   if ('hush' in d) return talk.close();
   if ('nudge' in d) return nudge();
   if ('tip' in d) return askPigeon(b.textContent);

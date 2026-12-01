@@ -154,4 +154,24 @@ export const projects = [
       chart: { title: 'Downloads per year', rows: [['2024', 417, 'First release'], ['2025', 235, ''], ['2026', 963, 'Up to 1 December']] },
       result: 'Adding an avatar takes one line. The package has passed 1,600 downloads, and 2026 is its biggest year so far.',
     } },
+  { title: 'Rezé', type: 'AI assistant', year: '2026', shape: 'burst', talk: true, color: '#8f6cf2', role: 'Solo project', stack: ['JavaScript', 'Cloudflare Workers', 'Workers AI', 'Gemma'],
+    summary: 'The pigeon that answers questions on this site. A Cloudflare Worker passes each question to an AI model with the whole portfolio as its only source, and answers built into the site take over when the model cannot reply.', url: '',
+    story: {
+      lead: 'A pigeon that answers questions about my work, and only from what is on this site.',
+      numbers: [['0', 'API keys in the browser'], ['4 s', 'before the backup answers'], ['5', 'typed questions a minute']],
+      problem: 'A visitor with one question should not have to read a whole portfolio. But this site has no server of its own, an AI model can make things up, and a free plan runs out if anyone can use it without limits.',
+      did: [
+        ['Kept the keys away from the page', 'A small Cloudflare Worker sits between the site and the model. The page only ever talks to the Worker.'],
+        ['Gave it one source', 'The portfolio is small enough to send in full with every question, so there is no search step that could miss something. The rules tell the model not to guess.'],
+        ['Made sure something always answers', 'If the model is slow, busy or offline, a keyword search in the browser answers from the same content. The suggested questions never need the model at all.'],
+        ['Protected the free plan', 'Each visitor gets a few typed questions a minute, and the Worker only accepts questions from this site.'],
+      ],
+      example: {
+        title: 'Who answers',
+        rows: [['A suggested question', 'BUILT IN', 'Answered in the browser'], ['A typed question', 'AI', 'Answered by the model, through the Worker'], ['No reply after 4 seconds', 'BUILT IN', 'The browser answers instead'], ['A question from another site', 'DENY', 'Refused by the Worker']],
+        note: 'AI answers are labelled, because they can be wrong.',
+      },
+      result: 'Visitors can ask in their own words and get an answer even when the model is down. The same content feeds the site, the AI and the backup, so there is only one place to update.',
+      credit: 'Rezé the pigeon is named after Reze from Chainsaw Man by Tatsuki Fujimoto.',
+    } },
 ];
