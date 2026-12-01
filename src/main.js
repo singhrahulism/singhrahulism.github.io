@@ -9,6 +9,7 @@ import { createScene, faceHeight } from './scene/scene.js';
 import { createSound } from './sound.js';
 import { createStudios, studioLabel } from './studios/studios.js';
 import { quickHash } from './quick/quick.js';
+import { chillHash, createChill } from './chill/chill.js';
 import { createDust } from './quick/dust.js';
 import { createTalk } from './ask/dialog.js';
 
@@ -22,14 +23,14 @@ document.title = `${site.name} - Portfolio`;
 
 $('#app').innerHTML = pageHtml();
 
-const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel'), sheet = $('.sheet'), talk = $('.talk');
+const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel'), sheet = $('.sheet'), talk = $('.talk'), nook = $('.nook');
 const start = route();
 let index = start.index ?? 0, view = 'work', entered = false;
 
 let scene = null;
 try { scene = createScene($('#stage'), { initialShape: projects[index].shape, reduced, opening: site.opening }); }
 catch (e) { console.warn('3D unavailable, showing the flat version.', e); document.body.classList.add('flat'); }
-const studios = createStudios({ scene, sound, project: () => projects[index], turn: () => index }), chat = createTalk(talk, sound);
+const studios = createStudios({ scene, sound, project: () => projects[index], turn: () => index }), chat = createTalk(talk, sound), chill = createChill(nook, sound);
 
 const GLYPHS = '/\\|-+=<>·:01';
 const jobs = new WeakMap();
@@ -91,23 +92,45 @@ function syncQuick(animate = true) {
   const on = location.hash.toLowerCase() === quickHash, page = $('.page', sheet);
   if (on && !sheet.open) { held = false; if (panel.open) panel.close(); if (talk.open) talk.close(); sheet.showModal(); sheet.scrollTop = 0; if (animate) dust?.open(sheet, page, quickLink()); }
   else if (!on && sheet.open) { dust?.close(page, toSculpture ? null : quickLink(), document.body); toSculpture = false; sheet.close(); }
+  return on;
+}
+let full = false;
+function syncChill() {
+  const on = location.hash.toLowerCase() === chillHash;
+  if (on && !chill.on) { held = false; letGo(null, true); if (panel.open) panel.close(); if (talk.open) talk.close(); chill.open(leave); }
+  else if (!on) { chill.close(); if (full) { full = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } }
+  return on;
+}
+function syncOver(animate) {
+  const quick = syncQuick(animate), rest = syncChill(), on = quick || rest;
   scene?.setPaused(on);
   return on;
 }
-function leaveQuick() {
+function leave() {
   history.pushState(null, '', entered ? `#${view === 'about' ? 'about' : slug(projects[index])}` : location.pathname + location.search);
-  syncQuick();
+  syncOver();
 }
-$('[data-leave]').addEventListener('click', leaveQuick);
+$('[data-leave]').addEventListener('click', leave);
+$('[data-unchill]').addEventListener('click', leave);
+$(`nav a[href="${chillHash}"]`).addEventListener('click', async (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  e.preventDefault();
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); full = true; } catch { full = false; }
+  if (location.hash !== chillHash) history.pushState(null, '', chillHash);
+  syncOver();
+});
+document.addEventListener('fullscreenchange', () => { if (full && !document.fullscreenElement) { full = false; if (chill.on) leave(); } });
+nook.addEventListener('cancel', (e) => { e.preventDefault(); if (chill.on) leave(); });
+for (const t of ['keydown', 'keyup', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchend']) nook.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
 $('[data-print]').addEventListener('click', () => print());
 for (const a of $$('.see', sheet)) a.addEventListener('click', () => { toSculpture = true; });
 sheet.addEventListener('scroll', () => { if (sheet.scrollTop) dust?.stop(); });
 addEventListener('resize', () => dust?.stop());
-sheet.addEventListener('cancel', (e) => { e.preventDefault(); leaveQuick(); });
+sheet.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
 for (const t of ['keydown', 'keyup', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchend']) addEventListener(t, (e) => { if (sheet.open || talk.open) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 addEventListener('popstate', () => {
   if (talk.open) talk.close();
-  if (syncQuick()) return;
+  if (syncOver()) return;
   const r = route();
   if (entered) { if (panel.open) panel.close(); navigate(r.view, r.view === 'about' ? index : r.index ?? (location.hash ? index : 0), null); }
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
@@ -248,7 +271,7 @@ function gateLoop(now) {
   if (!entered) requestAnimationFrame(gateLoop);
 }
 if (start.deep && !refreshed) enter(true); else requestAnimationFrame(gateLoop);
-syncQuick(false);
+syncOver(false);
 const skip = $('.gate .skip');
 for (const b of $$('.gate .skip, .gate .quick, .gate .snd')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 skip?.addEventListener('click', () => enter());

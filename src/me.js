@@ -19,6 +19,9 @@ export const site = {
     ['…I\'ve never met someone as interesting as you.', 'film'],
     ['The country mouse or the city mouse. Which one would you rather be?', 'film'],
   ],
+  tunes: [
+    ['https://www.youtube.com/watch?v=oJnF5VxTO5g', 'Chill Vibes by EYM'],
+  ],
   askUrl: 'https://reze.singhrahulism.workers.dev',
   asks: [
     { label: 'Hiring', items: ['What do you do now?', 'Where have you worked?', 'What was the impact at Neary?', 'Have you won any awards?', 'How do I contact you?'] },
