@@ -90,6 +90,7 @@ small { font-size: inherit; color: var(--ink-3); }
 .rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 20px; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .row { display: grid; grid-template-columns: 64px 1fr; align-items: center; }
 .row > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.named { display: grid; gap: 5px; pointer-events: auto; } .named input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; background: rgba(5, 9, 11, .55); color: var(--ink); padding: 9px 12px; font: 300 20px/1.3 var(--display); letter-spacing: 0; outline: 0; user-select: text; -webkit-user-select: text; } .named input:focus { border-color: var(--accent); } .named input::placeholder { color: var(--ink-3); } .named small { font: 300 14px/1.4 var(--display); letter-spacing: 0; text-transform: none; color: var(--ink-2); overflow-wrap: anywhere; }
 .chip { border: 1px solid var(--line); padding: 3px 8px; color: var(--ink-2); background: rgba(5, 9, 11, .35); transition: color .2s, border-color .2s; }
 .chip:hover { color: var(--ink); border-color: var(--ink-3); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -177,6 +178,7 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
   .ads .row.ad .chip { padding: 8px 7px; } .ads .row.ad > div { gap: 5px; } .studio.ads .sum { display: none; } .ads .guess { align-items: center; } .ads .guess small { grid-column: auto; }
   .studio.near { height: 54%; } .folks button { padding: 6px 7px; } .folks small { padding-left: 0; } .near .row { grid-template-columns: 1fr; } .near .row > .dim { display: none; } .near .chip { padding: 8px 9px; } .near footer .box { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
   .guess { grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; } .guess b { font-size: 44px; } .guess small { grid-column: 1 / -1; } .row.ad { grid-template-columns: 68px 1fr 40px; } .row.ad .chip { padding: 8px 9px; }
+  .named { grid-template-columns: 1fr; gap: 4px; } .named .dim { display: none; } .named input { padding: 7px 12px; font-size: 18px; }
   .chip { padding: 8px 11px; } .swatch { width: 36px; height: 36px; }
   .row { grid-template-columns: 58px 1fr; }
   .play-hint { bottom: auto; top: 112px; }

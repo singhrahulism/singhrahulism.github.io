@@ -1,4 +1,4 @@
-const HAIR = ['#2a2423', '#ffffff', '#77311d', '#fc909f', '#506af4', '#f48150'];
+const HAIR = ['#2a2423', '#ffffff', '#77311d', '#fc909f', '#d2eff3', '#506af4', '#f48150'];
 export const choices = [
   { key: 'hairStyle', label: 'Hair', values: [['normal', 'Normal'], ['thick', 'Thick'], ['mohawk', 'Mohawk'], ['womanLong', 'Long'], ['womanShort', 'Short']] },
   { key: 'hatStyle', label: 'Hat', values: [['none', 'None'], ['beanie', 'Beanie'], ['turban', 'Turban']] },
@@ -20,6 +20,24 @@ export function shuffleAvatar() {
   if (Math.random() < 0.45) out.glassesStyle = 'none';
   return out;
 }
+const SEED = {
+  sex: ['man', 'woman'], skin: ['#F9C9B6', '#AC6651'], ears: ['small', 'big'], hair: ['#000', '#fff', '#77311D', '#FC909F', '#D2EFF3', '#506AF4', '#F48150'],
+  man: ['normal', 'thick', 'mohawk'], woman: ['normal', 'womanLong', 'womanShort'], hat: ['beanie', 'turban', 'none'], eyes: ['circle', 'oval', 'smile'],
+  glasses: ['round', 'square', 'none'], nose: ['short', 'long', 'round'], shirt: ['hoody', 'short', 'polo'], cloth: ['#9287FF', '#6BD9E9', '#FC909F', '#F4D150', '#77311D'],
+};
+const hash = (text) => { let h = 0; for (let i = 0; i < text.length; i++) { h = ((h << 5) - h) + text.charCodeAt(i); h |= 0; } return Math.abs(h); };
+export function seedConfig(text) {
+  const code = hash(text), pick = (list, { avoid = [], usually = [] } = {}) => { const all = usually.flatMap((v) => new Array(15).fill(v)).concat(list.filter((v) => !avoid.includes(v))); return all[code % all.length]; };
+  const man = pick(SEED.sex) === 'man', faceColor = pick(SEED.skin), hatStyle = pick(SEED.hat, { usually: ['none'] }), hatColor = pick(SEED.hair);
+  const hairColor = pick(SEED.hair, man ? { usually: ['#000'] } : { avoid: faceColor === SEED.skin[1] ? ['#77311D'] : [] });
+  return {
+    hairStyle: man ? pick(SEED.man, { usually: ['normal', 'thick'] }) : pick(SEED.woman), hatStyle, hairColor, hatColor, faceColor, eyeStyle: pick(SEED.eyes), glassesStyle: pick(SEED.glasses, { usually: ['none'] }),
+    noseStyle: pick(SEED.nose), earSize: pick(SEED.ears), shirtStyle: pick(SEED.shirt), shirtColor: pick(SEED.cloth, { avoid: [hatStyle === 'none' ? hairColor : hatColor] }),
+  };
+}
+const PAINT = { '#000': '#2a2423', '#fff': '#ffffff' };
+export const seedAvatar = (text) => Object.fromEntries(Object.entries(seedConfig(text)).map(([k, v]) => [k, PAINT[v] || v.toLowerCase().replace(/^woman(.)/, (m, c) => `woman${c.toUpperCase()}`)]));
+export const seedCode = (text) => `import Avatar from 'rn-svg-avatar'\n\nexport const MyAvatar = () => (\n  <Avatar\n    size={160}\n    shape="circle"\n    config={${JSON.stringify(text)}}\n  />\n)\n`;
 export const installLine = 'npm i rn-svg-avatar react-native-svg chroma-js';
 export function avatarCode(a) {
   const all = { ...a, mouthStyle: 'peace', eyeBrowStyle: 'up', bgColor: '#d2eff3' };

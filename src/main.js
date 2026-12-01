@@ -8,7 +8,7 @@ import { objects } from './street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './clicks.js';
 import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './exchange.js';
 import { moods, people, walls, wallUrl, buildNearby } from './nearby.js';
-import { choices, firstAvatar, shuffleAvatar, avatarCode, installLine, buildAvatar } from './avatar.js';
+import { choices, firstAvatar, shuffleAvatar, avatarCode, seedAvatar, seedCode, installLine, buildAvatar } from './avatar.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -51,11 +51,12 @@ $('#app').innerHTML = `
     </section>
     <section class="studio" data-demo="avatar" aria-label="Avatar maker" inert>
       <header><h2>Make your own</h2><button class="box" data-studio="close">Done</button></header>
+      <label class="named"><span class="dim">Your name</span><input data-name type="text" maxlength="24" placeholder="Type any name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><small data-said aria-live="polite">The same name always gets the same face.</small></label>
       <div class="rows">${choices.map((c) => `<div class="row" data-row="${c.key}" role="group" aria-label="${c.label}"><span class="dim">${c.label}</span><div>${c.swatches
         ? c.swatches.map((v, i) => `<button class="swatch" style="--c:${v}" data-opt="${c.key}" data-val="${v}" aria-label="${c.label} color ${i + 1}"></button>`).join('')
         : c.values.map(([v, t]) => `<button class="chip" data-opt="${c.key}" data-val="${v}">${t}</button>`).join('')}</div></div>`).join('')}
         <pre tabindex="0" aria-label="React Native code"></pre>
-        <p class="note dim">3D preview. The package draws a flat SVG in its own style.<br>${installLine}</p>
+        <p class="note dim">3D preview. The package draws a flat SVG in its own style. Names stay in your browser.<br>${installLine}</p>
       </div>
       <footer><button class="box" data-studio="shuffle">Shuffle</button><button class="box" data-studio="copy">Copy code</button></footer>
     </section>
@@ -207,12 +208,14 @@ const go = (i) => navigate('work', i, view === 'work' ? 'replaceState' : 'pushSt
 const setView = (v) => navigate(v, index, 'pushState');
 function markSound() { $$('[data-sound]').forEach((b) => { b.textContent = `Sound ${sound.on ? 'on' : 'off'}`; }); }
 markSound(); sound.start();
-let studio = null, avatar = { ...firstAvatar };
+let studio = null, avatar = { ...firstAvatar }, named = '';
+const avatarText = () => (named ? seedCode(named) : avatarCode(avatar));
+function unname() { named = ''; $('[data-name]').value = ''; $('[data-said]').textContent = 'The same name always gets the same face.'; }
 function paintAvatar(animate = true) {
   $$('.studio [data-opt]').forEach((b) => b.setAttribute('aria-pressed', avatar[b.dataset.opt] === b.dataset.val));
   $('[data-row="hairColor"]').hidden = avatar.hatStyle !== 'none'; $('[data-row="hatColor"]').hidden = avatar.hatStyle === 'none';
-  $('.studio pre').textContent = avatarCode(avatar);
-  if (animate) scene?.setCustom('avatar', (n) => buildAvatar(n, avatar));
+  $('.studio pre').textContent = avatarText();
+  if (animate) scene?.setCustom('avatar', (n) => buildAvatar(n, avatar), animate === 'soft');
 }
 function setStudio(on, leaving = false) {
   const was = studio; studio = on ? projects[index].demo : null;
@@ -360,7 +363,7 @@ function drawBoxes() {
 }
 async function copyAvatar(b) {
   const pre = $('.studio pre');
-  try { await navigator.clipboard.writeText(avatarCode(avatar)); b.textContent = 'Copied'; }
+  try { await navigator.clipboard.writeText(avatarText()); b.textContent = 'Copied'; }
   catch { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); pre.scrollIntoView({ block: 'nearest' }); b.textContent = 'Selected below'; }
   setTimeout(() => (b.textContent = 'Copy code'), 1800);
 }
@@ -399,7 +402,7 @@ document.addEventListener('click', async (e) => {
   if (!entered) return;
   if (d.studio === 'open' || d.studio === 'close') return setStudio(d.studio === 'open');
   if (d.studio === 'copy') return copyAvatar(b);
-  if (d.studio === 'shuffle') { avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
+  if (d.studio === 'shuffle') { unname(); avatar = shuffleAvatar(); sound.gather(index); return paintAvatar(); }
   if (d.studio === 'refog') { scene.refog(); sound.gather(index); return paintFog(); }
   if (d.studio === 'mix' || d.studio === 'best') { ad = d.studio === 'mix' ? shuffleAd() : { ...bestAd }; sound.gather(index); return paintAd(); }
   if (d.studio === 'ask') { sent = broken(ask); paintAsk(true); $('.studio.open .verdict').scrollIntoView({ block: 'nearest' }); return scene.request(!sent.length); }
@@ -412,7 +415,7 @@ document.addEventListener('click', async (e) => {
   if (d.find) return scene.reveal(+d.find);
   if (d.opt) {
     if (avatar[d.opt] === d.val && !(d.opt.startsWith('hair') && avatar.hatStyle !== 'none')) return;
-    avatar = { ...avatar, [d.opt]: d.val }; if (d.opt === 'hairStyle') avatar.hatStyle = 'none';
+    unname(); avatar = { ...avatar, [d.opt]: d.val }; if (d.opt === 'hairStyle') avatar.hatStyle = 'none';
     sound.tick([...b.parentNode.children].indexOf(b)); return paintAvatar();
   }
   if (d.view) setView(d.view);
@@ -429,6 +432,18 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+let typing = 0;
+$('[data-name]').addEventListener('input', (e) => {
+  clearTimeout(typing);
+  typing = setTimeout(() => {
+    const text = e.target.value.trim();
+    if (text === named) return;
+    if (studio !== 'avatar') { e.target.value = named; return; }
+    if (!text) { unname(); return paintAvatar(false); }
+    named = text; avatar = seedAvatar(text); $('[data-said]').textContent = `${text} always gets this face.`; sound.tick(text.length); paintAvatar('soft');
+  }, 350);
+});
+$('[data-name]').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
 about.addEventListener('scroll', () => { document.body.classList.toggle('has-read', about.scrollTop > 24); document.body.style.setProperty('--read', Math.min(1, about.scrollTop / (innerHeight * 0.6)).toFixed(2)); }, { passive: true });
 
 let wheelLock = 0, wheelSum = 0;
