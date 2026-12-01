@@ -527,7 +527,8 @@ export function createScene(canvas, { initialShape, reduced, opening = 'moon' })
     else camera.setViewOffset(W, H, portrait ? 0 : W * (0.22 * a + 0.09 * s), portrait ? H * (0.2 * a + 0.145 * s) : 0, W, H);
   }
 
-  const clock = { last: performance.now(), t: 0 }; let slow = 0, frames = 0;
+  const clock = { last: performance.now(), t: 0 }; let slow = 0, frames = 0, paused = false, raf = 0, drawn = false;
+  const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { clock.last = t; drawn = true; frame(t); }); };
   function frame(now) {
     const raw = (now - clock.last) / 1000; clock.last = now;
     const dt = Math.min(raw, 0.05); clock.t += dt; u.uTime.value = clock.t;
@@ -632,13 +633,14 @@ export function createScene(canvas, { initialShape, reduced, opening = 'moon' })
     }
     composer.render(dt);
     api.onFrame?.();
-    requestAnimationFrame(frame);
+    if (!paused) raf = requestAnimationFrame(frame);
   }
 
   const api = {
     onFrame: null,
     setAccent: (hex, isDefault) => { target = palette(hex, isDefault); },
-    start: () => requestAnimationFrame((t) => { clock.last = t; frame(t); }),
+    start: run,
+    setPaused: (on) => { if (paused === on) return; paused = on; if (!on) run(); else if (drawn) cancelAnimationFrame(raf); },
     setHold: (v) => { st.hold = v; st.revealTarget = v * 0.6; },
     enter: (instant) => { st.entered = true; if (instant) { pu.uFace.value = 0; st.reveal = 0.5; } },
     setProject: (key) => { setShape(key); st.kick = 1; },

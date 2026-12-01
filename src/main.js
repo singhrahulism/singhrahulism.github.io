@@ -4,6 +4,7 @@ import './style.css';
 import { site, projects } from './me.js';
 import { createScene, faceHeight } from './scene/scene.js';
 import { createSound } from './sound.js';
+import { quickHash, quickHtml } from './quick.js';
 import { objects } from './demos/street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './demos/clicks.js';
 import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './demos/exchange.js';
@@ -27,7 +28,7 @@ $('#app').innerHTML = `
 <div class="hud" inert>
   <header class="top">
     <nav aria-label="Main"><span class="dim">[ Nav ]</span>
-      <button data-view="work">Work</button><button data-view="about">About</button></nav>
+      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a></nav>
     <div class="index"><span class="dim">[ Index ]</span><ol>
       ${projects.map((p, i) => `<li><button data-go="${i}">${esc(p.title)}</button></li>`).join('')}</ol></div>
     <p class="tag">${esc(site.name)}${site.tagline ? `<br><span class="dim">${esc(site.tagline)}</span>` : ''}</p>
@@ -139,6 +140,8 @@ $('#app').innerHTML = `
   <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a></div>
 </dialog>
 
+<dialog class="sheet" aria-label="Quick view">${quickHtml(esc, slug)}</dialog>
+
 <div class="gate">
   <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
   <span class="who">${esc(site.name)}</span>
@@ -146,10 +149,11 @@ $('#app').innerHTML = `
     <span class="prompt">${esc(reduced ? 'Press to open' : site.gate)}</span><span class="dim">or ${reduced ? 'press' : 'hold'} space</span></button>
   <span class="pct">00</span>
   <button class="skip">Skip →</button>
+  <a class="quick" href="${quickHash}">Quick view →</a>
   <button class="snd" data-sound></button>
 </div>`;
 
-const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel');
+const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel'), sheet = $('.sheet');
 const start = route();
 let index = start.index ?? 0, view = 'work', entered = false;
 
@@ -369,7 +373,23 @@ async function copyAvatar(b) {
   setTimeout(() => (b.textContent = 'Copy code'), 1800);
 }
 function markNav() { $$('nav [data-view]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.view === view)); }
+function syncQuick() {
+  const on = location.hash.toLowerCase() === quickHash;
+  if (on && !sheet.open) { held = false; if (panel.open) panel.close(); sheet.showModal(); sheet.scrollTop = 0; }
+  else if (!on && sheet.open) sheet.close();
+  scene?.setPaused(on);
+  return on;
+}
+function leaveQuick() {
+  history.pushState(null, '', entered ? `#${view === 'about' ? 'about' : slug(projects[index])}` : location.pathname + location.search);
+  syncQuick();
+}
+$('[data-leave]').addEventListener('click', leaveQuick);
+$('[data-print]').addEventListener('click', () => print());
+sheet.addEventListener('cancel', (e) => { e.preventDefault(); leaveQuick(); });
+for (const t of ['keydown', 'keyup', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchend']) addEventListener(t, (e) => { if (sheet.open) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 addEventListener('popstate', () => {
+  if (syncQuick()) return;
   const r = route();
   if (entered) { if (panel.open) panel.close(); navigate(r.view, r.view === 'about' ? index : r.index ?? (location.hash ? index : 0), null); }
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
@@ -533,21 +553,22 @@ function enter(instant = false) {
   if (route().view === 'about') navigate('about', index, null);
 }
 function gateLoop(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000)); lastT = now;
   prog = Math.max(0, Math.min(1, prog + (held ? dt / 2.4 : -dt / 0.9)));
   pct.textContent = String(Math.round(prog * 100)).padStart(2, '0'); scene?.setHold(prog); sound.hold(prog);
   if (prog >= 1) enter();
   if (!entered) requestAnimationFrame(gateLoop);
 }
 if (start.deep && !refreshed) enter(true); else requestAnimationFrame(gateLoop);
+syncQuick();
 const skip = $('.gate .skip');
-for (const b of $$('.gate .skip, .gate .snd')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+for (const b of $$('.gate .skip, .gate .quick, .gate .snd')) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 skip?.addEventListener('click', () => enter());
 const press = () => { if (entered) return; reduced ? enter() : (held = true); };
 gate.addEventListener('pointerdown', press);
 addEventListener('pointerup', () => (held = false)); addEventListener('pointercancel', () => (held = false)); addEventListener('blur', () => (held = false));
 gate.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip, .snd') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); press(); } });
+addEventListener('keydown', (e) => { if (!entered && !e.target.closest?.('.skip, .quick, .snd') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); press(); } });
 addEventListener('keyup', () => (held = false));
 $('.hold')?.addEventListener('click', (e) => { if (e.detail === 0) { e.stopPropagation(); enter(); } });
 

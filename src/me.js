@@ -111,7 +111,7 @@ export const projects = [
       result: 'It reached a ROC-AUC of 0.725. Take one ad that was clicked and one that was not: the model ranks the clicked one higher about 72 or 73 times out of 100.',
     } },
   { title: 'SVG Avatar', type: 'NPM package', year: '2024', shape: 'avatar', demo: 'avatar', color: '#cb3837', role: 'Author', stack: ['React Native', 'TypeScript', 'react-native-svg'],
-    summary: 'A React Native package for customizable SVG avatars that simplifies avatar rendering in mobile apps. Published on NPM with 1K+ downloads.', url: 'https://www.npmjs.com/package/rn-svg-avatar',
+    summary: 'A React Native package for customizable SVG avatars that simplifies avatar rendering in mobile apps. Published on NPM with 1.6K+ downloads.', url: 'https://www.npmjs.com/package/rn-svg-avatar',
     story: {
       lead: 'A React Native package that gives every user a face, without asking them for a photo.',
       numbers: [['1.6K', 'downloads on npm'], ['24', 'swappable parts'], ['1', 'word makes a face']],

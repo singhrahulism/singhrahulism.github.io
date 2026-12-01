@@ -1,0 +1,37 @@
+.sheet { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--void); color: var(--ink); }
+.sheet::backdrop { background: var(--void); }
+.sheet .page { max-width: 760px; margin: 0 auto; padding: 32px 20px 72px; font: 400 17px/1.55 var(--display); letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+.sheet a { text-decoration: underline; text-decoration-color: var(--q-accent); text-underline-offset: 3px; }
+.sheet { --q-accent: #ff7a3c; --q-line: var(--line); }
+.sheet a:hover { color: var(--q-accent); }
+.sheet ul { list-style: none; padding: 0; }
+.sheet .bar, .sheet .bar div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
+.sheet .bar { margin-bottom: 48px; }
+.sheet .bar :is(a, button) { font: 400 11px/1.75 var(--mono); padding: 6px 0; color: var(--ink-2); text-decoration: none; }
+.sheet .bar :is(a, button):hover { color: var(--q-accent); }
+.sheet h1 { max-width: none; margin: 0; font: 300 44px/1.1 var(--display); letter-spacing: 0; }
+.sheet .headline { margin-top: 8px; font-size: 20px; color: var(--q-accent); }
+.sheet .contact { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 16px; }
+.sheet .intro { margin-top: 24px; color: var(--ink-2); } .sheet .intro p + p { margin-top: 8px; }
+.sheet section { margin-top: 40px; }
+.sheet h2 { margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--q-line); font: 400 12px/1.75 var(--mono); color: var(--ink-3); }
+.sheet article + article { margin-top: 22px; }
+.sheet h3 { font: 500 20px/1.3 var(--display); }
+.sheet .meta, .sheet .stack { font-size: 15px; color: var(--ink-3); }
+.sheet .links { display: flex; flex-wrap: wrap; gap: 2px 20px; font-size: 15px; }
+.sheet dl { display: grid; grid-template-columns: 130px 1fr; gap: 8px 20px; } .sheet dt { color: var(--ink-3); } .sheet dd { margin: 0; }
+@media (max-width: 520px) { .sheet h1 { font-size: 36px; } .sheet dl { grid-template-columns: 1fr; gap: 0; } .sheet dd { margin-bottom: 10px; } }
+@page { size: A4; margin: 12mm 14mm; }
+@media print {
+  html:has(.sheet[open]), html:has(.sheet[open]) body { height: auto; overflow: visible; background: #fff; color-scheme: light; }
+  body:has(.sheet[open]) > canvas, body:has(.sheet[open]) #app > :not(.sheet) { display: none !important; }
+  .sheet[open] { --void: #fff; --ink: #000; --ink-2: #222; --ink-3: #555; --q-accent: #000; --q-line: #999; position: absolute; inset: 0 0 auto; height: auto; overflow: visible; }
+  .sheet .page { max-width: none; padding: 0; font-size: 9.5pt; line-height: 1.35; }
+  .sheet .bar, .sheet .see { display: none; }
+  .sheet h1 { font-size: 20pt; } .sheet .headline { margin-top: 2px; font-size: 11pt; } .sheet .contact { margin-top: 5px; }
+  .sheet .intro { margin-top: 8px; } .sheet .intro p + p { margin-top: 3px; }
+  .sheet section { margin-top: 11px; } .sheet h2 { margin-bottom: 5px; padding-bottom: 1px; font-size: 8pt; break-after: avoid; }
+  .sheet h3 { font-size: 10.5pt; } .sheet article { break-inside: avoid; } .sheet article + article { margin-top: 6px; }
+  .sheet .meta, .sheet .stack, .sheet .links { font-size: 8.5pt; }
+  .sheet dl { grid-template-columns: 90px 1fr; gap: 2px 12px; } .sheet dd { margin: 0; } .sheet dd div { display: inline; } .sheet dd div:not(:last-child)::after { content: ', '; }
+}
