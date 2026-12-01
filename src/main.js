@@ -30,7 +30,7 @@ $('#app').innerHTML = `
 <div class="hud" inert>
   <header class="top">
     <nav aria-label="Main"><span class="dim">[ Nav ]</span>
-      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a>${site.asks?.length ? '<button data-bird>Ask</button>' : ''}</nav>
+      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a>${site.asks?.length ? `<button data-bird>${esc(site.bot)}</button>` : ''}</nav>
     <div class="index"><span class="dim">[ Index ]</span><ol>
       ${projects.map((p, i) => `<li><button data-go="${i}">${esc(p.title)}</button></li>`).join('')}</ol></div>
     <p class="tag">${esc(site.name)}${site.tagline ? `<br><span class="dim">${esc(site.tagline)}</span>` : ''}</p>
@@ -142,7 +142,7 @@ $('#app').innerHTML = `
   <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a><button class="box" data-share>Copy link</button></div>
 </dialog>
 
-<dialog class="talk" tabindex="-1" aria-label="Ask the pigeon">${site.asks?.length ? askHtml() : ''}</dialog>
+<dialog class="talk" tabindex="-1" aria-label="${esc(site.bot)}">${site.asks?.length ? askHtml() : ''}</dialog>
 
 <dialog class="sheet" aria-label="Quick view">${quickHtml()}</dialog>
 

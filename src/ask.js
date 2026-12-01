@@ -65,7 +65,7 @@ export function answer(question) {
   if (has(/ (experience|jobs|company|companies|career|worked|intern\w*|employ\w*) /)) return { text: `${list('Experience').join('. ')}.`, links: resumeLink() };
   if (has(/ (skills?|stack|tech|technolog\w*|languages?|frameworks?|tools?) /)) return { text: `${SKILLS.filter((l) => list(l).length).map((l) => `${l}: ${list(l).join(', ')}`).join('. ')}.`, links: [] };
   if (has(/ (projects?|portfolio|built|build|apps?) /)) return { text: `I have ${projects.length} projects here: ${and(projects.map((p) => p.title))}.`, links: projects.map((p) => ({ text: p.title, href: `#${slug(p)}` })) };
-  if (has(/ (pigeon|bird|coo) /)) return { text: 'Coo. I carry messages, and everything I know comes from this portfolio.', links: [] };
+  if (has(/ (pigeon|bird|coo|reze|rez) /)) return { text: `Coo. I am ${site.bot}. I carry messages, and everything I know comes from this portfolio.`, links: [] };
   if (has(/ (hi|hello|hey|namaste) /)) return { text: `Hello! Ask me about ${projects[0].title}, my skills or how to reach me.`, links: [] };
   if (has(/ (who are you|about you|about yourself|about rahul|who is rahul|introduce|what do you do|do now|yourself|currently|right now) /)) return { text: site.bio[0], links: [] };
 
@@ -88,7 +88,7 @@ export async function askAi(question, signal) {
 }
 
 export const askHtml = () => `<button class="box" data-hush>Close ×</button>
-  <div class="bird"><img src="${esc(import.meta.env.BASE_URL)}favicon.svg" width="44" height="44" alt=""><div><h2>Ask the pigeon</h2><p>Answers come from this portfolio.${site.askUrl ? '' : ' Questions stay in your browser.'}</p></div></div>
+  <div class="bird"><img src="${esc(import.meta.env.BASE_URL)}favicon.svg" width="44" height="44" alt=""><div><h2>${esc(site.bot)}</h2><p>Answers come from this portfolio.${site.askUrl ? '' : ' Questions stay in your browser.'}</p></div></div>
   <div class="chat"><div class="tips">${site.asks.map((g) => `<div role="group" aria-label="${esc(g.label)} questions"><span class="dim">${esc(g.label)}</span><p>${g.items.map((x) => `<button class="chip" data-tip>${esc(x)}</button>`).join('')}</p></div>`).join('')}</div>
   <div class="reply" aria-live="polite"></div></div>
   <form><input type="text" maxlength="140" placeholder="Ask about my work" aria-label="Your question" autocomplete="off" enterkeyhint="send"><button class="box">Ask</button></form>

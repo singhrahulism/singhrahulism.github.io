@@ -11,7 +11,8 @@ export const site = {
   subtitle: 'I build apps, websites and the systems behind them, from the first idea to launch.',
   email: 'singhrahulism@gmail.com',
   resume: 'resume.pdf',
-  askUrl: 'https://pigeongpt.singhrahulism.workers.dev',
+  bot: 'Rezé',
+  askUrl: 'https://reze.singhrahulism.workers.dev',
   asks: [
     { label: 'Hiring', items: ['What do you do now?', 'Where have you worked?', 'What was the impact at Neary?', 'Have you won any awards?', 'How do I contact you?'] },
     { label: 'Technical', items: ['What is your tech stack?', 'How does Neary protect privacy?', 'What is CEQL?', 'What were the results of Object Detection?', 'How does feature hashing work?'] },

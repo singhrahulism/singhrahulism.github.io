@@ -25,4 +25,4 @@
   .tips { flex: none; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px 32px; align-items: start; } .tips div { gap: 2px; } .tips p { display: block; }
   .talk .chip { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 9px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 16px; text-align: left; } .talk .chip::after { content: '→'; color: var(--ink-3); }
 }
-@media (max-width: 359px) { .bird h2 { font-size: 19px; } .bird { gap: 8px; padding-right: 100px; } .bird img { width: 28px; height: 28px; } nav { gap: 2px !important; } }
+@media (max-width: 359px) { .bird h2 { font-size: 19px; } .bird { gap: 8px; padding-right: 100px; } .bird img { width: 28px; height: 28px; } }
