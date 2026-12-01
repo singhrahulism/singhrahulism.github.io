@@ -77,8 +77,8 @@ export function answer(question) {
 
 export const askHtml = () => `<button class="box" data-hush>Close ×</button>
   <div class="bird"><img src="${esc(import.meta.env.BASE_URL)}favicon.svg" width="44" height="44" alt=""><div><h2>Ask the pigeon</h2><p>Answers come from this portfolio. Questions stay in your browser.</p></div></div>
-  <div class="tips">${site.asks.map((g) => `<div role="group" aria-label="${esc(g.label)} questions"><span class="dim">${esc(g.label)}</span><p>${g.items.map((x) => `<button class="chip" data-tip>${esc(x)}</button>`).join('')}</p></div>`).join('')}</div>
-  <div class="reply" aria-live="polite"></div>
+  <div class="chat"><div class="tips">${site.asks.map((g) => `<div role="group" aria-label="${esc(g.label)} questions"><span class="dim">${esc(g.label)}</span><p>${g.items.map((x) => `<button class="chip" data-tip>${esc(x)}</button>`).join('')}</p></div>`).join('')}</div>
+  <div class="reply" aria-live="polite"></div></div>
   <form><input type="text" maxlength="140" placeholder="Ask about my work" aria-label="Your question" autocomplete="off" enterkeyhint="send"><button class="box">Ask</button></form>`;
 
 export const replyHtml = (question, { text, links }) => `<p class="asked">${esc(question)}</p><p>${esc(text)}</p>${links.length ? `<p class="to">${links.map((l) => `<a href="${esc(l.href)}"${/^(https?:|.*\.pdf$)/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(l.text)}</a>`).join('')}</p>` : ''}`;

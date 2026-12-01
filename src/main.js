@@ -142,7 +142,7 @@ $('#app').innerHTML = `
   <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a><button class="box" data-share>Copy link</button></div>
 </dialog>
 
-<dialog class="talk" aria-label="Ask the pigeon">${site.asks?.length ? askHtml() : ''}</dialog>
+<dialog class="talk" tabindex="-1" aria-label="Ask the pigeon">${site.asks?.length ? askHtml() : ''}</dialog>
 
 <dialog class="sheet" aria-label="Quick view">${quickHtml()}</dialog>
 
@@ -408,11 +408,11 @@ addEventListener('popstate', () => {
 
 function askPigeon(question) {
   const a = answer(question); if (!a) return;
-  const out = $('.reply', talk); out.innerHTML = replyHtml(question, a); out.scrollTop = 0; sound.tick(question.length);
+  const out = $('.reply', talk); out.innerHTML = replyHtml(question, a); out.scrollTop = out.parentElement.scrollTop = 0; sound.tick(question.length);
   const bird = $('.bird img', talk); bird.classList.remove('nod'); void bird.offsetWidth; bird.classList.add('nod');
 }
-function openTalk() { $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); if (matchMedia('(hover: hover)').matches) $('input', talk).focus(); }
-$('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim()); box.value = ''; });
+function openTalk() { $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); $('.chat', talk).scrollTop = 0; (matchMedia('(hover: hover)').matches ? $('input', talk) : talk).focus(); }
+$('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim()); box.value = ''; if (!matchMedia('(hover: hover)').matches) box.blur(); });
 talk.addEventListener('click', (e) => { if (e.target === talk) talk.close(); });
 
 function openPanel() {
