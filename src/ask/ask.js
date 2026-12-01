@@ -1,5 +1,5 @@
-import { site, projects, notes } from './me.js';
-import { esc, slug } from './shared.js';
+import { site, projects, notes } from '../me.js';
+import { esc, slug } from '../shared.js';
 
 const STOP = new Set('a about an and any are as at be been can could did do does for from had has have he her him his how i in is it its know like made make me most much my of on or other people rahul she singh tell than that the their them there they thing this to use used using want was way were what when where which who why will with work worked would you your'.split(' '));
 const ALIAS = { js: 'javascript', ts: 'typescript', cpp: 'c++', node: 'node js', nodejs: 'node js', reactjs: 'react', sklearn: 'scikit learn', py: 'python', github: 'github', cv: 'resume', mail: 'email' };
