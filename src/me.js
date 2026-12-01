@@ -33,9 +33,20 @@ export const site = {
     { label: 'Frameworks', items: ['React, React Native, Expo', 'Redux Toolkit', 'PyTorch, scikit-learn'] },
     { label: 'Backend', items: ['Node.js, REST APIs', 'Firebase'] },
     { label: 'AI tools', items: ['LLM APIs, RAG, Vector Search', 'Copilot, Cursor, Claude Code'] },
-    { label: 'Award', items: ['Departmental Award for Best Software Project, IIT Delhi, 2026 (Data Exchange)'] },
+    { label: 'Award', items: ['Suresh Chandra Memorial Award for Best Software Project, IIT Delhi, 2026 (Data Exchange)'] },
   ],
 };
+
+// extra facts for the bot, not shown on the pages
+export const notes = [
+  { about: 'Metafic', text: 'At Metafic, as a remote SDE Intern, I turned over 25 Figma designs into UI components, used TypeScript to improve project efficiency by 25%, raised SonarQube coverage from 7% to 82%, and took code coverage past 90% with Jest and Enzyme.' },
+  { about: 'Vrinkk', text: 'At Vrinkk Digital, as a remote Founding Engineer, I built and shipped a cross-platform mobile app with React Native and TypeScript, owning its architecture, development and releases. I developed 15+ reusable UI components and 10+ production features, with REST APIs, authentication, state management and third-party services.' },
+  { about: 'Teaching assistant', text: 'As a teaching assistant, I helped students in three courses: COL362 Database Systems (SQL, relational algebra, normalization, transactions), COL106 Data Structures and Algorithms, and COL1000 Programming using Python. The work covered labs, tutorials, grading and debugging help.' },
+  { about: 'Award', text: 'The Suresh Chandra Memorial Award is given for the Best Software Project among the M.Tech projects completed in the Computer Science and Engineering department in the 2025-2026 session. The certificate is dated 8 August 2026.' },
+  { about: 'Data Exchange', text: 'Data Exchange was supervised by Prof. Kaustubh Beedkar and Prof. Amitabha Bagchi, from January 2025 to June 2026. RAG with vector search was tried for matching proposals.' },
+  { about: 'More skills', text: 'I also list HTML, CSS, Git, SonarQube and NPM. I use Copilot, Cursor and Claude Code daily.' },
+  { about: 'This site', text: 'This portfolio uses plain JavaScript, Vite and three.js. Its sculptures are made of up to 64,000 particles. My resume is linked on the About page.' },
+];
 
 export const projects = [
   { title: 'Neary', type: 'Mobile app', year: '2026', shape: 'pin', demo: 'nearby', color: '#4ade50', role: 'Founding Engineer', stack: ['React Native, Expo', 'TypeScript', 'TanStack Query, Zustand'],
@@ -76,7 +87,7 @@ export const projects = [
         rows: [['SELECT team, start_date', 'ALLOW', 'Every column is in the agreement'], ['SELECT team, salary', 'DENY', "Column 'salary' not allowed by agreement"], ['DELETE FROM staff', 'DENY', 'Query must be a SELECT statement']],
         note: 'Example agreement: team and start date only.',
       },
-      result: 'It won the departmental award for Best Software Project at IIT Delhi in 2026. The engine makes its decisions from the real agreements people sign on the platform. By May 2026 the whole server could be installed with Docker and one script.',
+      result: 'It won the Suresh Chandra Memorial Award for Best Software Project at IIT Delhi in 2026. The engine makes its decisions from the real agreements people sign on the platform. By May 2026 the whole server could be installed with Docker and one script.',
     } },
   { title: 'Object Detection', type: 'Computer vision', year: '', shape: 'hourglass', demo: 'fog', color: '#ffd23f', role: 'Solo project', stack: ['PyTorch', 'Deformable DETR', 'Grounding DINO'],
     summary: 'Fine-tuned Deformable DETR to find objects in foggy street photos, taking mAP@50–95 from 17.6% to about 25%. Full fine-tuning beat encoder-only and decoder-only tuning.', url: '',

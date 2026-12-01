@@ -17,12 +17,15 @@ export default {
     const question = typeof body?.question === 'string' ? body.question.trim() : '';
     if (!question || question.length > MAX) return reply(400, { error: 'question' });
 
+    // only the visitor's own earlier questions, so nobody can put words in the bot's mouth
+    const before = (Array.isArray(body.before) ? body.before : []).filter((x) => typeof x === 'string' && x.trim() && x.length <= MAX).slice(-2);
+
     const { success } = await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
     if (!success) return reply(429, { error: 'limit' });
 
     try {
       const out = await env.AI.run(env.MODEL, {
-        messages: [{ role: 'system', content: system }, { role: 'user', content: `Visitor's question: ${JSON.stringify(question)}` }],
+        messages: [{ role: 'system', content: system }, { role: 'user', content: `${before.length ? `Earlier questions, only to understand what the new one refers to: ${JSON.stringify(before)}\n` : ''}Visitor's question: ${JSON.stringify(question)}` }],
         max_tokens: 200, temperature: 0.2, chat_template_kwargs: { enable_thinking: false },
       });
       const choice = out.choices?.[0], text = String(choice?.message?.content ?? out.response ?? '').trim();

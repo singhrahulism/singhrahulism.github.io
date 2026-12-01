@@ -406,14 +406,15 @@ addEventListener('popstate', () => {
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
 });
 
-let asking = null;
+let asking = null, before = [];
 async function askPigeon(question, typed) {
   const own = answer(question); if (!own) return;
   asking?.abort(); asking = null; sound.tick(question.length);
+  const earlier = before; before = [...before, question].slice(-2);
   if (!typed || isFixed(question)) return showReply(question, own);
   const mine = asking = new AbortController(), late = setTimeout(() => mine.abort(), 4000);
   showReply(question, { text: 'Thinking…' });
-  const a = await askAi(question, mine.signal).catch(() => own);
+  const a = await askAi(question, earlier, mine.signal).catch(() => own);
   clearTimeout(late);
   if (asking === mine) { asking = null; showReply(question, a); }
 }
@@ -424,7 +425,7 @@ function showReply(question, a) {
 function openTalk() { $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); $('.chat', talk).scrollTop = 0; (matchMedia('(hover: hover)').matches ? $('input', talk) : talk).focus(); }
 $('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim(), true); box.value = ''; if (!matchMedia('(hover: hover)').matches) box.blur(); });
 talk.addEventListener('click', (e) => { if (e.target === talk) talk.close(); });
-talk.addEventListener('close', () => { asking?.abort(); asking = null; });
+talk.addEventListener('close', () => { asking?.abort(); asking = null; before = []; });
 
 function openPanel() {
   const p = projects[index];

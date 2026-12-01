@@ -1,4 +1,4 @@
-import { site, projects } from './me.js';
+import { site, projects, notes } from './me.js';
 import { esc, slug } from './shared.js';
 
 const STOP = new Set('a about an and any are as at be been can could did do does for from had has have he her him his how i in is it its know like made make me most much my of on or other people rahul she singh tell than that the their them there they thing this to use used using want was way were what when where which who why will with work worked would you your'.split(' '));
@@ -56,7 +56,10 @@ export function answer(question) {
     return { text: lines.join(' '), links: [...new Set(found.flatMap((f) => f.projects))].slice(0, 3).map(see) };
   }
   const place = [...list('Experience'), ...list('Education')].filter((x) => { const [name] = x.split(', '); return tokens(name).some((w) => tokens(q).includes(w)); });
+  const more = place.length === 1 && notes.find((n) => place[0].startsWith(n.about));
+  if (more) return { text: `${place[0]}. ${more.text}`, links: resumeLink() };
   if (place.length) return { text: `${place.join('. ')}.`, links: resumeLink() };
+  if (has(/ (teach|teaching|taught|mentor|mentored|mentoring|ta) /)) return { text: notes.find((n) => n.about === 'Teaching assistant')?.text ?? site.bio.at(-1), links: resumeLink() };
   if (has(/ (experience|experienced|familiar|skilled|good) (with|in|at) /)) return { text: 'I have not listed that here. Email me and I will reply myself.', links: mailLink() };
 
   if (has(/ (contact|email|reach|message|linkedin|github|talk|connect) /)) return { text: 'The quickest way to reach me is email.', links: contactLinks() };
@@ -79,8 +82,8 @@ export function answer(question) {
 const FIXED = / (contact|email|linkedin|resume|salary|ctc|compensation|freelance|available|availability|notice period|open to) /;
 export const isFixed = (question) => { const q = plainQuestion(question); return !site.askUrl || (FIXED.test(q) && !projects.some((p) => q.includes(norm(p.title)))); };
 
-export async function askAi(question, signal) {
-  const r = await fetch(site.askUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }), signal });
+export async function askAi(question, before, signal) {
+  const r = await fetch(site.askUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, before }), signal });
   if (!r.ok) throw new Error(r.status);
   const { answer: text, project } = await r.json(), p = projects.find((x) => slug(x) === project);
   if (!text) throw new Error('empty');
