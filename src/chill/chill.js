@@ -1,3 +1,5 @@
+import { playerHtml } from './player.js';
+
 export const chillHash = '#chill';
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 
@@ -5,9 +7,9 @@ export const chillHtml = () => `<canvas role="img" aria-label="A lakeside tree m
   <header><div><h2>Chill corner</h2><p data-readout></p></div><button class="box" data-unchill>Leave ×</button></header>
   <p class="nook-hint">Press the swing, the water, the tree or the sky</p>
   <footer>
-    <div class="set" role="group" aria-label="Season">${SEASONS.map((s) => `<button class="chip" data-season="${s}" aria-pressed="false">${s}</button>`).join('')}<button class="chip" data-drift aria-pressed="true">Drift</button></div>
-    <div class="set" role="group" aria-label="Sky"><button class="chip" data-night aria-pressed="false">Night</button><button class="chip" data-rain aria-pressed="false">Rain</button><button class="chip" data-sound></button></div>
-    <div class="set tune" role="group" aria-label="Music" hidden><button class="chip" data-skip="-1" aria-label="Previous song">‹</button><span class="chip" data-song aria-live="polite"></span><button class="chip" data-skip="1" aria-label="Next song">›</button></div>
+    <div class="dials"><div class="set" role="group" aria-label="Season">${SEASONS.map((s) => `<button class="chip" data-season="${s}" aria-pressed="false">${s}</button>`).join('')}<button class="chip" data-drift aria-pressed="true">Drift</button></div>
+    <div class="set" role="group" aria-label="Sky"><button class="chip" data-night aria-pressed="false">Night</button><button class="chip" data-rain aria-pressed="false">Rain</button><button class="chip" data-sound></button></div></div>
+    ${playerHtml()}
   </footer>`;
 
 export function createChill(nook, sound) {

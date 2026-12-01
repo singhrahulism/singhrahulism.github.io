@@ -78,7 +78,7 @@ export function createSound() {
     if (g === 'pointerdown' || g === 'keydown') wasLive = !!live();
     if (!live()) unlock();
   }, { passive: true, capture: true }));
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { if (!makeMusic) ctx.suspend(); } else if (on) ctx.resume().catch(() => {}); });
 
   const api = {
     get on() { return on; },

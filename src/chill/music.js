@@ -1,9 +1,10 @@
-import { tracks } from './tracks.js';
+import { sceneVolume } from './saved.js';
+import { createDeck } from './deck.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12), pick = (list) => list[(Math.random() * list.length) | 0];
 const SCALES = { spring: [74, 76, 78, 81, 83, 86], summer: [69, 71, 74, 76, 78, 81], autumn: [66, 69, 71, 74, 76, 78], winter: [78, 81, 83, 86, 88, 90] };
 
-export function createMusic({ ctx, out, room, noise }, mood, onTrack) {
+export function createMusic({ ctx, out, room, noise }, mood, tracks, host, onChange) {
   const node = (gain, ...to) => { const g = ctx.createGain(); g.gain.value = gain; to.forEach((t) => g.connect(t)); return g; };
   const filter = (type, freq, to, q = 0.7) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; f.connect(to); return f; };
   const glide = (param, v, time) => param.setTargetAtTime(v, ctx.currentTime, time);
@@ -11,8 +12,7 @@ export function createMusic({ ctx, out, room, noise }, mood, onTrack) {
   const loop = (to) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(0, Math.random() * 2); };
 
   const all = node(0, out), hall = node(0, room), lead = node(0.5, all, hall);
-  const deck = node(0, out), tape = filter('lowpass', 16000, deck), audio = new Audio(); audio.preload = 'auto';
-  ctx.createMediaElementSource(audio).connect(tape);
+  const deck = createDeck(ctx, out, tracks, host, onChange);
 
   const wind = node(0, all), windTone = filter('bandpass', 420, wind, 0.6); loop(windTone); lfo(0.11, 190, windTone.frequency);
   const lap = node(0, all), lapGain = node(0.6, lap); loop(filter('lowpass', 520, lapGain)); lfo(0.23, 0.4, lapGain.gain);
@@ -30,7 +30,7 @@ export function createMusic({ ctx, out, room, noise }, mood, onTrack) {
   }
   const pluck = (m, t, vel, to = lead) => { voice('sine', hz(m), t, vel, 0.008, 0.18, 1.5, to); voice('triangle', hz(m), t, vel * 0.22, 0.008, 0.05, 0.5, to, 4); voice('sine', hz(m) * 3, t, vel * 0.07, 0.004, 0.02, 0.2, to); };
 
-  let at = 0, loaded = -1, misses = 0, timer = 0, beat = 0, playing = false;
+  let beat = 0, playing = false;
   function chirp(t) { const f = 2300 + Math.random() * 1300, n = 2 + ((Math.random() * 4) | 0); for (let i = 0; i < n; i++) { const at = t + i * 0.13, o = ctx.createOscillator(), g = node(0, all, hall); o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * pick([0.8, 1.25]), at + 0.08); o.connect(g); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.016, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11); o.start(at); o.stop(at + 0.12); ended(o, g); } }
   function nature() {
     if (ctx.state !== 'running') return;
@@ -39,26 +39,18 @@ export function createMusic({ ctx, out, room, noise }, mood, onTrack) {
     if (night && season !== 'winter') for (let k = 0; k < (season === 'summer' ? 4 : 2); k++) for (let i = 0; i < 4; i++) voice('sine', 4250 + k * 60, t + k * 0.85 + i * 0.06, 0.005, 0.01, 0.015, 0.04, all);
     if (season === 'winter' && Math.random() < 0.3) pluck(pick([93, 95, 98]), t + Math.random() * 3, 0.03);
   }
-  function roll() {
-    if (!tracks.length || !playing || ctx.state !== 'running') return;
-    if (loaded !== at) { loaded = at; audio.src = tracks[at].url; onTrack(tracks[at].title); }
-    audio.play().catch(() => {});
-  }
-  function skip(by) { if (!tracks.length) return; at = (at + by + tracks.length) % tracks.length; if (loaded === at) audio.currentTime = 0; roll(); }
-  audio.addEventListener('playing', () => { misses = 0; });
-  audio.addEventListener('ended', () => skip(1));
-  audio.addEventListener('error', () => { if (++misses < tracks.length) skip(1); });
-  ctx.addEventListener('statechange', () => { if (ctx.state === 'running') roll(); else audio.pause(); });
-  addEventListener('pointerup', () => { if (audio.paused) roll(); });
 
+  let scene = sceneVolume.load();
+  const airs = (time) => { const v = scene * scene * 1.5; glide(all.gain, v, time); glide(hall.gain, v * 0.5, time); };
   const api = {
-    start() { if (playing) return; playing = true; clearTimeout(timer); glide(all.gain, 0.95, 0.9); glide(hall.gain, 0.5, 0.5); glide(deck.gain, 0.8, 0.9); api.mood(); roll(); clearInterval(beat); beat = setInterval(nature, 3500); },
-    stop() { if (!playing) return; playing = false; clearInterval(beat); for (const g of [all, hall, deck]) glide(g.gain, 0, 0.25); timer = setTimeout(() => audio.pause(), 1200); },
-    skip,
+    start() { if (playing) return; playing = true; airs(0.9); api.mood(); deck.start(); clearInterval(beat); beat = setInterval(nature, 3500); },
+    stop() { if (!playing) return; playing = false; clearInterval(beat); for (const g of [all, hall]) glide(g.gain, 0, 0.25); deck.stop(); },
+    deck,
+    setScene(v) { scene = v; if (playing) airs(0.05); },
     mood() {
       const { season, night, rain: wet } = mood;
       glide(wind.gain, { spring: 0.035, summer: 0.03, autumn: 0.06, winter: 0.085 }[season], 1.5); glide(lap.gain, season === 'winter' ? 0.03 : 0.075, 1.5);
-      glide(rain.gain, wet ? 0.075 : 0, 1.2); glide(tape.frequency, wet ? 6500 : 16000, 1.5);
+      glide(rain.gain, wet ? 0.075 : 0, 1.2); deck.muffle(wet);
     },
     sound(kind) {
       if (!playing || ctx.state !== 'running') return;

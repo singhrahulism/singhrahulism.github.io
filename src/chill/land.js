@@ -3,10 +3,10 @@ export const along = ([a, b, c], t) => [0, 1].map((k) => (1 - t) ** 2 * a[k] + 2
 export const SWING = { left: 4, right: 15, top: 38, length: 59 };
 export const LANTERNS = [[0.3, 11], [0.46, 16], [0.92, 9]].map(([t, drop]) => [...along(BOUGH, t), drop]);
 
-export function frameView(w, h) {
+export function frameView(w, h, low = 0) {
   const cell = Math.max(4, Math.round(Math.min(h / 150, w / 84))), cols = Math.ceil(w / cell), rows = Math.ceil(h / cell);
   const scale = Math.min(rows / 150, cols / 84), tall = cols / scale < 130;
-  return { cell, cols, rows, scale, ox: cols * 0.5 + (tall ? 4 * scale : 0), oy: rows * (tall ? 0.43 : 0.44), orb: [Math.min(58, (cols * 0.5) / scale - (tall ? 10 : 22)), 54] };
+  return { cell, cols, rows, scale, ox: cols * 0.5 + (tall ? 4 * scale : 0), oy: tall ? Math.max(rows * 0.43, Math.min(rows * 0.6, low / cell + 27 * scale)) : rows * 0.44, orb: [Math.min(58, (cols * 0.5) / scale - (tall ? 10 : 22)), 54] };
 }
 
 function seeded(seed) {

@@ -21,9 +21,9 @@ export function createLand(canvas, life) {
 
   return {
     get view() { return view; },
-    resize() {
+    resize(low) {
       const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-      dpr = Math.min(2, devicePixelRatio || 1); view = frameView(w, h);
+      dpr = Math.min(2, devicePixelRatio || 1); view = frameView(w, h, low);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       blank(tree, view.cols, view.rows, treeMap(view));
       for (const { t, fb } of targets) { blank(t, view.cols, view.rows); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); }

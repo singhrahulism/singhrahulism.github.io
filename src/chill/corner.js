@@ -2,7 +2,10 @@ import './chill.css';
 import { $, $$, reduced } from '../dom.js';
 import { createLand } from './land-gl.js';
 import { createLife } from './life.js';
-import { tracks } from './tracks.js';
+import { site } from '../me.js';
+import { youtubeId } from './tube.js';
+import { loadMine } from './saved.js';
+import { createPlayer } from './player.js';
 import { createMusic } from './music.js';
 import { SEASONS } from './chill.js';
 
@@ -14,6 +17,7 @@ export function createCorner(nook, sound) {
   const mood = { season: SEASONS[Math.floor(((month + 10) % 12) / 3)], night: hour < 6 || hour >= 18, rain: false };
   const m = { time: 0, year: SEASONS.map((s) => +(s === mood.season)), leaf: LEAF[mood.season], litter: LITTER[mood.season], snow: +(mood.season === 'winter'), night: +mood.night, rain: 0, wind: 0, glow: +mood.night, fireflies: 0, open: 0, season: mood.season };
   let music = null, drift = !reduced, stay = 0, raf = 0, last = 0, closing = null, ringAt = 0, idle = 0, down = null, shown = '', restart = null;
+  const tracks = (site.tunes ?? []).map(([file, title]) => ({ id: youtubeId(file), url: import.meta.env.BASE_URL + file, title })).concat(loadMine()), player = createPlayer(nook, sound, tracks);
   const rings = new Float32Array(24).fill(-99);
   const ring = (x, y) => { rings.set([x, y, m.time], ringAt * 3); ringAt = (ringAt + 1) % 8; };
   const life = createLife({ splash: (x, y) => { ring(x, y); music?.sound('splash'); } }), land = createLand(canvas, life);
@@ -35,6 +39,7 @@ export function createCorner(nook, sound) {
     settle(dt);
     if (!reduced) { m.time += dt; life.step(dt, m); if (drift && (stay += dt) > STAY) { stay = 0; change({ season: SEASONS[(SEASONS.indexOf(mood.season) + 1) % 4] }); } }
     land.draw(m, rings, life.draw(m));
+    player.draw(reduced);
     const deg = (life.angle * 180) / Math.PI, text = `${mood.season} · ${mood.rain ? 'rain' : mood.night ? 'night' : 'day'} · swing ${deg < 0 ? '-' : '+'}${Math.abs(deg).toFixed(1)}°`;
     if (text !== shown) readout.textContent = shown = text;
   }
@@ -43,7 +48,7 @@ export function createCorner(nook, sound) {
     $('[data-drift]', nook).setAttribute('aria-pressed', drift); $('[data-night]', nook).setAttribute('aria-pressed', mood.night); $('[data-rain]', nook).setAttribute('aria-pressed', mood.rain);
   }
   function change(next) { Object.assign(mood, next); mark(); music?.mood(); }
-  function stir() { nook.classList.remove('still'); clearTimeout(idle); idle = setTimeout(() => { if (!$(':focus-visible', nook)) nook.classList.add('still'); }, IDLE); }
+  function stir() { nook.classList.remove('still'); clearTimeout(idle); idle = setTimeout(() => { if (!player.busy && !$(':focus-visible', nook)) nook.classList.add('still'); }, IDLE); }
   function touch(px, py) {
     const [x, y] = land.toWorld(px, py);
     if (life.onSwing(x, y)) { life.push(x > 9.5 ? -1 : 1); return music?.sound('swing'); }
@@ -61,23 +66,23 @@ export function createCorner(nook, sound) {
   });
   nook.addEventListener('click', (e) => {
     const d = e.target.closest('button')?.dataset; if (!d) return;
+    if (player.click(d)) return;
     if (d.season) { drift = false; change({ season: d.season }); }
     else if ('drift' in d) { drift = !drift && !reduced; stay = 0; mark(); }
     else if ('night' in d) change({ night: !mood.night });
-    else if (d.skip) music?.skip(+d.skip);
     else if ('rain' in d) change({ rain: !mood.rain });
   });
   for (const t of ['pointermove', 'pointerdown', 'keydown', 'focusin']) nook.addEventListener(t, stir);
-  addEventListener('resize', () => { if (raf) land.resize(); });
+  addEventListener('resize', () => { if (raf) fit(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; restart?.(); });
 
-  $('.tune', nook).hidden = !tracks.length; $('[data-song]', nook).textContent = `♪ ${tracks[0]?.title ?? ''}`; for (const b of $$('[data-skip]', nook)) b.hidden = tracks.length < 2;
+  const fit = () => land.resize($('.player', nook).offsetHeight + 24);
   function finish() { cancelAnimationFrame(raf); raf = 0; clearTimeout(idle); const done = closing; closing = null; done?.(); }
   return {
     open(lost) {
       restart = lost; closing = null; stay = 0; mark(); stir();
-      sound.chill((kit) => (music = createMusic(kit, mood, (name) => { $('[data-song]', nook).textContent = `♪ ${name}`; })));
-      if (!raf) { m.open = 0; land.resize(); last = performance.now(); raf = requestAnimationFrame(frame); }
+      sound.chill((kit) => { music = createMusic(kit, mood, tracks, $('.tube', nook), player.show); player.use(music); return music; });
+      if (!raf) { m.open = 0; fit(); last = performance.now(); raf = requestAnimationFrame(frame); }
     },
     close(done) { sound.chill(null); if (raf) closing = done; else done(); },
   };
