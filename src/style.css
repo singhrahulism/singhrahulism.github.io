@@ -162,13 +162,15 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
 .gone .hold, .gone .pct { opacity: 0; transition: opacity .25s; }
 .pct { position: absolute; left: 36px; bottom: 30px; font: 100 clamp(72px, 9vw, 130px)/.8 var(--display); font-stretch: 75%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
+.nook { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; outline: 0; background: #020405; color: var(--ink); } .nook::backdrop { background: none; }
+
 @media (max-width: 767px) {
   :root { --pad: 20px; }
   .index, .arrow, .leader, .bottom, nav > .dim { display: none; }
   .top { grid-template-columns: 1fr auto; row-gap: 4px; align-items: start; }
   .tag { grid-column: 1; grid-row: 1; }
   .top .box { grid-column: 2; grid-row: 1; }
-  .hud > .snd { left: auto; bottom: auto; right: var(--pad); top: 60px; }
+  .hud > .snd { left: auto; bottom: auto; right: var(--pad); top: 88px; }
   .make { border: 1px dashed var(--line); height: 44px; text-align: center; }
   .studio { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 48%; padding: 16px 20px max(16px, env(safe-area-inset-bottom)); gap: 12px; background: linear-gradient(rgba(2, 4, 5, .72), rgba(2, 4, 5, .96) 30%); border-top: 1px solid var(--line); translate: 0 24px; }
   .studio h2 { font-size: 28px; }
@@ -182,7 +184,7 @@ dt { color: var(--ink-3); } dd { margin: 0; } dd span { display: block; }
   .chip { padding: 8px 11px; } .swatch { width: 36px; height: 36px; }
   .row { grid-template-columns: 58px 1fr; }
   .play-hint { bottom: auto; top: 112px; }
-  nav { grid-column: 1 / -1; grid-row: 2; display: flex; gap: clamp(8px, calc((100vw - 278px) / 4), 22px); }
+  nav { grid-column: 1 / -1; grid-row: 2; display: flex; gap: clamp(8px, calc((100vw - 250px) / 4), 22px); }
   .top nav :is(button, a) { padding: 6px 0; white-space: nowrap; }
   .rail { top: auto; bottom: max(20px, env(safe-area-inset-bottom)); left: 20px; right: 20px; translate: 0 0; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .rail i { width: auto; height: 3px; }

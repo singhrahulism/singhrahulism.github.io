@@ -1,0 +1,15 @@
+.nook { --accent: #ff7a3c; --on-accent: #0a0604; }
+.nook canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.nook :is(header, footer) { position: absolute; left: var(--pad); right: var(--pad); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; pointer-events: none; transition: opacity .6s; }
+.nook :is(header, footer) button { pointer-events: auto; }
+.nook header { top: max(var(--pad), env(safe-area-inset-top)); align-items: start; } .nook footer { bottom: max(24px, env(safe-area-inset-bottom)); }
+.nook h2 { font-size: 34px; text-transform: none; } .nook header p { margin-top: 8px; font-variant-numeric: tabular-nums; }
+.nook :is(h2, header p, .nook-hint) { text-shadow: 0 0 2px #020405, 0 0 10px #020405, 0 0 24px #020405; }
+.nook .box, .nook .chip { background: rgba(5, 9, 11, .72); color: var(--ink); } .nook .chip { padding: 5px 10px; }
+.nook .box:hover, .nook .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #140802); }
+.nook .tune span { max-width: min(46vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nook .set { display: flex; flex-wrap: wrap; gap: 5px; }
+.nook .nook-hint { position: absolute; left: 20px; right: 20px; bottom: 72px; text-align: center; pointer-events: none; animation: hint 8s both; } @keyframes hint { 0%, 15% { opacity: 0; } 25%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.nook.still { cursor: none; } .nook.still :is(header, footer), .nook.leaving :is(header, footer, .nook-hint) { opacity: 0; }
+@media (max-width: 767px) { .nook footer { gap: 6px; } .nook .chip { padding: 8px 10px; } .nook .nook-hint { bottom: 128px; } .nook h2 { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { .nook .nook-hint { display: none; } }

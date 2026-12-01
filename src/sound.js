@@ -5,7 +5,7 @@ const NOTES = [220, 261.63, 293.66, 329.63, 392];
 
 export function createSound() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  let on = load(), ctx = null, master, wet, noise, bed, bedTone, rise, riseTone, riseOscs, rub, rubTone, rubbed = 0, pendingSwell = 0, sleep = 0, wasLive = false;
+  let on = load(), ctx = null, master, wet, noise, bed, bedTone, rise, riseTone, riseOscs, rub, rubTone, rubbed = 0, pendingSwell = 0, sleep = 0, wasLive = false, makeMusic = null, music = null;
   const st = { hold: 0, entered: false, about: false };
 
   const live = () => on && ctx && ctx.state === 'running';
@@ -40,8 +40,9 @@ export function createSound() {
   function mix() {
     if (!live()) return;
     glide(master.gain, 0.8, 0.15);
-    glide(bed.gain, st.entered ? (st.about ? 0.07 : 0.1) : 0.075, 0.6);
+    glide(bed.gain, makeMusic ? 0 : st.entered ? (st.about ? 0.07 : 0.1) : 0.075, 0.6);
     glide(bedTone.frequency, st.about ? 260 : 420, 0.8);
+    if (makeMusic) { music ??= makeMusic({ ctx, out: master, room: wet, noise }); music.start(); }
     hold();
   }
   function hold() {
@@ -91,6 +92,7 @@ export function createSound() {
     },
     hold(v) { if (v === st.hold) return; st.hold = v; hold(); },
     enter() { st.entered = true; mix(); if (live()) swell(); else pendingSwell = performance.now() + 2500; },
+    chill(make) { makeMusic = make; if (!make) music?.stop(); mix(); },
     about(v) { st.about = v; mix(); },
     spin(v) {
       v = Math.min(1, v / 7); if (Math.abs(v - rubbed) < 0.01 || !live()) return;

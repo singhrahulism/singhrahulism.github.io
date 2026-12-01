@@ -2,6 +2,7 @@ import { site, projects } from './me.js';
 import { esc } from './shared.js';
 import { reduced } from './dom.js';
 import { quickHash, quickHtml } from './quick/quick.js';
+import { chillHash, chillHtml } from './chill/chill.js';
 import { askHtml } from './ask/ask.js';
 import { studiosHtml } from './studios/studios.js';
 
@@ -11,7 +12,7 @@ export const pageHtml = () => `
 <div class="hud" inert>
   <header class="top">
     <nav aria-label="Main"><span class="dim">[ Nav ]</span>
-      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a>${site.asks?.length ? `<button data-bird>${esc(site.bot)}</button>` : ''}</nav>
+      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a>${site.asks?.length ? `<button data-bird>${esc(site.bot)}</button>` : ''}<a href="${chillHash}">Chill</a></nav>
     <div class="index"><span class="dim">[ Index ]</span><ol>
       ${projects.map((p, i) => `<li><button data-go="${i}">${esc(p.title)}</button></li>`).join('')}</ol></div>
     <p class="tag">${esc(site.name)}${site.tagline ? `<br><span class="dim">${esc(site.tagline)}</span>` : ''}</p>
@@ -75,6 +76,8 @@ ${studiosHtml}  </main>
 <dialog class="talk" tabindex="-1" aria-label="${esc(site.bot)}">${site.asks?.length ? askHtml() : ''}</dialog>
 
 <dialog class="sheet" aria-label="Quick view">${quickHtml()}</dialog>
+
+<dialog class="nook" tabindex="-1" aria-label="Chill corner">${chillHtml()}</dialog>
 
 <div class="gate">
   <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
