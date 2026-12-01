@@ -5,7 +5,7 @@ import { site, projects } from './content.js';
 import { createScene, faceHeight } from './scene.js';
 import { createSound } from './sound.js';
 import { objects } from './street.js';
-import { features, firstAd, bestAd, shuffleAd, weight, rate, buildSlabs } from './clicks.js';
+import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './clicks.js';
 import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './exchange.js';
 import { moods, people, walls, wallUrl, buildNearby } from './nearby.js';
 import { choices, firstAvatar, shuffleAvatar, avatarCode, installLine, buildAvatar } from './avatar.js';
@@ -66,11 +66,12 @@ $('#app').innerHTML = `
       <p class="note dim"><span data-count aria-live="polite"></span><br>An illustration of the task, not live model output.</p>
       <footer><button class="box" data-studio="refog">Fog again</button></footer>
     </section>
-    <section class="studio" data-demo="clicks" aria-label="Click predictor" inert>
-      <header><h2>Place an ad</h2><button class="box" data-studio="close">Done</button></header>
-      <div class="guess"><b data-rate>0.0%</b><span><i data-bar></i></span><small data-people aria-live="polite"></small></div>
+    <section class="studio ads" data-demo="clicks" aria-label="Click predictor" inert>
+      <header><h2>Will they click?</h2><button class="box" data-studio="close">Done</button></header>
+      <p class="sum">100 people see your ad. Choose how it is shown, and the ones who would click light up.</p>
+      <div class="guess"><b data-rate>0</b><small data-people aria-live="polite"></small></div>
       <div class="rows">${features.map((f) => `<div class="row ad" role="group" aria-label="${f.label}"><span class="dim">${f.label}</span><div>${f.values.map(([t], i) => `<button class="chip" data-ad="${f.key}" data-val="${i}">${t}</button>`).join('')}</div><em data-weight="${f.key}"></em></div>`).join('')}
-        <p class="note dim">Wider, greener slabs push clicks up. Narrow, orange ones pull them down. The weights are made up to show the idea, not taken from the trained model.</p>
+        <p class="note dim">The numbers are made up to show the idea, not taken from the trained model.</p>
       </div>
       <footer><button class="box" data-studio="mix">Shuffle</button><button class="box" data-studio="best">Best spot</button></footer>
     </section>
@@ -179,7 +180,7 @@ function paint() {
   setAccent();
   $$('[data-f]').forEach((el) => { const text = p[el.dataset.f]; el.hidden = !text; decode(el, text); });
   $$('[data-go]').forEach((b, i) => b.toggleAttribute('aria-current', i === index && view === 'work'));
-  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ nearby: 'Look around', fog: 'Clear the fog', clicks: 'Place an ad', exchange: 'Ask for data' }[p.demo] || 'Make your own'}`;
+  $('.make').hidden = !(p.demo && scene); $('.make').textContent = `→ ${{ nearby: 'Look around', fog: 'Clear the fog', clicks: 'Will they click?', exchange: 'Ask for data' }[p.demo] || 'Make your own'}`;
   $$('.rail i').forEach((r, i) => r.classList.toggle('on', i === index));
 }
 function navigate(v, i, mode) {
@@ -216,30 +217,31 @@ function setStudio(on, leaving = false) {
   const was = studio; studio = on ? projects[index].demo : null;
   document.body.classList.toggle('in-studio', on); document.body.classList.toggle('in-fog', studio === 'fog');
   $$('.studio').forEach((s) => { const open = s.dataset.demo === studio; s.classList.toggle('open', open); s.inert = !open; });
-  label.inert = on; scene?.setStudio(on, { clicks: 0.28, exchange: 0.14, nearby: 0.46 }[studio] || 0, studio === 'exchange' || studio === 'nearby');
+  label.inert = on; scene?.setStudio(on, { clicks: 0.36, exchange: 0.14, nearby: 0.46 }[studio] || 0, ['exchange', 'nearby', 'clicks'].includes(studio));
   document.body.classList.toggle('in-near', studio === 'nearby'); if (was === 'nearby') { scene.setNear(false); document.body.classList.remove('in-walls'); }
   document.body.classList.toggle('in-trade', studio === 'exchange'); if (was === 'exchange') scene.resetFlow();
   if (was === 'fog') scene.setFog(false);
   if (['fog', 'clicks', 'exchange', 'nearby'].includes(was)) { if (!leaving) scene.setProject(projects[index].shape); }
   if (on) {
-    if (studio === 'nearby') openNear(); else if (studio === 'fog') { scene.setFog(true); paintFog(); } else if (studio === 'clicks') paintAd(); else if (studio === 'exchange') { scene.resetFlow(); paintAsk(true); scene.setCustom('exchange', buildExchange); } else paintAvatar();
+    if (studio === 'nearby') openNear(); else if (studio === 'fog') { scene.setFog(true); paintFog(); } else if (studio === 'clicks') { shown = 0; paintAd(true); } else if (studio === 'exchange') { scene.resetFlow(); paintAsk(true); scene.setCustom('exchange', buildExchange); } else paintAvatar();
     sound.move(index); $('.studio.open [data-studio="close"]').focus({ preventScroll: true });
   } else if (!leaving) $('.make').focus({ preventScroll: true });
 }
 let ad = { ...firstAd }, shown = rate(ad), counting = 0;
-function paintAd() {
+function paintAd(fresh) {
   $$('[data-ad]').forEach((b) => b.setAttribute('aria-pressed', ad[b.dataset.ad] === +b.dataset.val));
-  features.forEach((f) => { const w = weight(f, ad), el = $(`[data-weight="${f.key}"]`); el.textContent = `${w < 0 ? '−' : '+'}${Math.abs(w).toFixed(2)}`; el.classList.toggle('low', w < 0); });
+  features.forEach((f) => { const w = weight(f, ad), el = $(`[data-weight="${f.key}"]`); el.textContent = effect(w); el.classList.toggle('low', w < 0); });
   const to = rate(ad), from = shown, t0 = performance.now();
-  $('[data-people]').textContent = `Made-up example: ${Math.round(to * 100)} in 100 would click`;
+  $('[data-people]').textContent = `of 100 would click (made-up example)`;
   cancelAnimationFrame(counting);
   const run = (now) => {
     const k = reduced ? 1 : Math.min(1, Math.max(0, now - t0) / 700), e = 1 - (1 - k) ** 3; shown = from + (to - from) * e;
-    $('[data-rate]').textContent = `${(shown * 100).toFixed(1)}%`; $('[data-bar]').style.width = `${Math.min(100, shown * 180)}%`;
+    $('[data-rate]').textContent = Math.round(shown * 100);
     if (k < 1) counting = requestAnimationFrame(run);
   };
   run(performance.now());
-  scene?.setCustom('clicks', (n) => buildSlabs(n, ad));
+  scene?.setClicks(Math.round(to * 100), fresh ? 0 : undefined);
+  scene?.setCustom('clicks', (n) => buildCrowd(n, ad), !fresh);
 }
 let ask = { ...firstAsk };
 function paintAsk(clear) {

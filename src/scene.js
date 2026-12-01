@@ -240,12 +240,12 @@ export function createScene(canvas, { initialShape, reduced }) {
   geo.setAttribute('position', aFrom); geo.setAttribute('aTo', aTo); geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 4)); geo.setAttribute('aFace', new THREE.BufferAttribute(portraitPoints(N), 4));
   const moon = moonPoints(N);
   geo.setAttribute('aMoon', new THREE.BufferAttribute(moon.pos, 4)); geo.setAttribute('aMoonN', new THREE.BufferAttribute(moon.nor, 4));
-  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uMate: { value: people.map((p) => new THREE.Vector4(p.x, p.z, 0, 0)) }, uHome: { value: people.map((p) => new THREE.Vector4(p.x, p.z, p.r, 0)) }, uRip: { value: new THREE.Vector4() }, uSweep: { value: new THREE.Vector2() }, uLink: { value: new THREE.Vector4() }, uPriv: { value: 0 }, uFlow: { value: -1 }, uAllow: { value: 0 }, uPack: { value: 1 }, uVerdict: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
+  const pu = { ...u, uScale, uMorph: { value: 1 }, uFace: { value: 1 }, uFill: { value: 0 }, uShow: { value: 0 }, uPx: { value: new THREE.Vector4() }, uPort: { value: 0 }, uPortPx: { value: new THREE.Vector4() }, uSway: { value: 0 }, uMoonSpin: { value: 0 }, uDot: { value: 1.12 * Math.sqrt((4 * Math.PI) / N) }, uCamP: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uTilt: { value: 0 }, uMate: { value: people.map((p) => new THREE.Vector4(p.x, p.z, 0, 0)) }, uHome: { value: people.map((p) => new THREE.Vector4(p.x, p.z, p.r, 0)) }, uRip: { value: new THREE.Vector4() }, uSweep: { value: new THREE.Vector2() }, uLink: { value: new THREE.Vector4() }, uPriv: { value: 0 }, uClicks: { value: 0 }, uStill: { value: 0 }, uFlow: { value: -1 }, uAllow: { value: 0 }, uPack: { value: 1 }, uVerdict: { value: 0 }, uFog: { value: 0 }, uLens: { value: 0 }, uClear: { value: 0 }, uSeen: { value: new Array(5).fill(0) }, uBox: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uBurst: { value: 0 }, uBurstAt: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uPush: { value: 0 }, uSize: { value: small ? 0.036 : 0.027 }, uGrow: { value: 1 } };
   const DELAY = 0.45;
   const sculpture = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: pu,
     vertexShader: `
-    attribute float aTag; uniform vec4 uMate[${people.length}],uHome[${people.length}],uRip,uLink; uniform vec2 uSweep; uniform float uPriv; uniform float uFlow,uAllow,uPack,uVerdict; attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN,aColFrom,aColTo; varying vec4 vCol;
+    attribute float aTag; uniform vec4 uMate[${people.length}],uHome[${people.length}],uRip,uLink; uniform vec2 uSweep; uniform float uPriv,uClicks,uStill; uniform float uFlow,uAllow,uPack,uVerdict; attribute vec3 aTo; attribute vec4 aRand,aFace,aMoon,aMoonN,aColFrom,aColTo; varying vec4 vCol;
     uniform float uFace,uFill,uShow,uPort,uSway,uMoonSpin,uDot; uniform vec4 uPx,uPortPx; uniform vec3 uCamP,uCamR,uCamU,uCamF;
     varying float vF,vP,vV,vFill; varying vec2 vQ; varying float vLit,vAlb;
     uniform float uTime,uScale,uMorph,uSpin,uTilt,uPush,uSize,uGrow,uBurst,uFog,uLens,uClear,uSeen[5]; uniform vec4 uBox[5]; uniform vec3 uMouse,uCenter,uBurstAt;
@@ -256,7 +256,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     void main(){
       float t=clamp((uMorph-aRand.x*${DELAY})/${1 - DELAY},0.,1.); t=t*t*(3.-2.*t);
       vec3 p=mix(position,aTo,t);
-      float mid=sin(t*3.14159)*smoothstep(.002,.12,distance(position,aTo));
+      float mid=sin(t*3.14159)*smoothstep(.002,.12,distance(position,aTo))*(1.-.82*uStill);
       vec4 cf=vec4(aColFrom.rgb*aColFrom.rgb,aColFrom.a),ct0=vec4(aColTo.rgb*aColTo.rgb,aColTo.a);
       vCol=vec4(mix(mix(cf.rgb,ct0.rgb,step(cf.a,.01)),mix(ct0.rgb,cf.rgb,step(ct0.a,.01)),t),mix(cf.a,ct0.a,t));
       float sw=mid*(1.1+aRand.y*1.4); p.xz=mat2(cos(sw),-sin(sw),sin(sw),cos(sw))*p.xz;
@@ -266,7 +266,10 @@ export function createScene(canvas, { initialShape, reduced }) {
       p+=step(.972+.02*vCol.a,aRand.w)*(aRand.xyz-.5)*(.7+.4*sin(uTime*.5+aRand.y*20.));
       float hd=0.;
       if(uPriv>0.&&aTag<.5&&length(p.xz)>.26)vCol.rgb*=1.-.6*uPriv;
-      if(aTag>${PERSON - 0.5}){
+      if(aTag>99.5){
+        float rk=floor(aTag-99.5),on=smoothstep(rk,rk+1.,uClicks);
+        vCol.rgb=mix(vCol.rgb,vec3(.08,.95,.55),on); p.y+=on*(.11+${reduced ? '0.' : '.045*sin(uTime*3.2+rk*1.7)'})*smoothstep(.75,1.,t);
+      }else if(aTag>${PERSON - 0.5}){
         vec3 at=p; const float G=${FLOOR_Y.toFixed(3)};
         if(aTag<${RIPPLE - 0.5}){
           int i=int(aTag-${PERSON - 0.5}); vec4 m=uMate[i],hm=uHome[i]; vec3 o=p-vec3(hm.x,G,hm.y);
@@ -398,7 +401,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   veil.renderOrder = 5; veil.layers.set(1); camera.layers.enable(1); scene.add(veil);
 
   let morphT = 0, morphing = false, colored = false;
-  function setShape(key) {
+  function setShape(key, still = 0) {
     const m = pu.uMorph.value;
     for (let i = 0; i < N; i++) {
       let t = clamp((m - rand[i*4] * DELAY) / (1 - DELAY), 0, 1); t = t * t * (3 - 2 * t);
@@ -414,7 +417,7 @@ export function createScene(canvas, { initialShape, reduced }) {
       colTo.set(tint(key)); aColFrom.needsUpdate = aColTo.needsUpdate = true; colored = true;
     }
     to.set(cloud(key)); aFrom.needsUpdate = aTo.needsUpdate = true;
-    morphT = 0; pu.uMorph.value = 0; morphing = true;
+    morphT = 0; pu.uMorph.value = 0; pu.uStill.value = still; morphing = true;
   }
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: small ? 0 : 2 }));
@@ -434,7 +437,7 @@ export function createScene(canvas, { initialShape, reduced }) {
   grade.uniforms.uTime = u.uTime;
   composer.addPass(grade);
 
-  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, lean: 0, leanTarget: 0, flow: -1, asked: null, phase: -1, flowing: false, fog: false, scan: false, sx: 0, sy: 0 };
+  const st = { hold: 0, moon: 0, reveal: 0, revealTarget: 0, entered: false, about: 0, aboutTarget: 0, mx: 0, my: 0, cx: 0, cy: 0, pointer: false, spin: 0, kick: 0, grab: false, vel: 0, pitch: 0, pitchVel: 0, charge: 0, scatter: false, studio: 0, studioTarget: 0, clicks: 0, lean: 0, leanTarget: 0, flow: -1, asked: null, phase: -1, flowing: false, fog: false, scan: false, sx: 0, sy: 0 };
   let street = null;
   const seen = pu.uSeen.value, corner = new THREE.Vector3(), rects = Array.from({ length: 5 }, () => ({ x: 0, y: 0, w: 0, h: 0, seen: 0 }));
   function measure() {
@@ -597,6 +600,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     }
     pu.uFlow.value = st.flow;
     pu.uVerdict.value = damp(pu.uVerdict.value, st.flow > 1.4 && st.asked === null ? (pu.uAllow.value > 0.5 ? 1 : -1) : 0, 8, dt);
+    pu.uClicks.value = damp(pu.uClicks.value, st.clicks, 2.6, dt); if (Math.abs(pu.uClicks.value - st.clicks) < 0.02) pu.uClicks.value = st.clicks;
     if (near.on) stepNear(dt);
     if (st.fog) {
       measure();
@@ -620,7 +624,7 @@ export function createScene(canvas, { initialShape, reduced }) {
     setHold: (v) => { st.hold = v; st.revealTarget = v * 0.6; },
     enter: (instant) => { st.entered = true; if (instant) { pu.uFace.value = 0; st.reveal = 0.5; } },
     setProject: (key) => { setShape(key); st.kick = 1; },
-    setCustom: (key, make) => { custom[key] = make(N); setShape(key); },
+    setCustom: (key, make, still) => { custom[key] = make(N); setShape(key, still ? 1 : 0); },
     onFlow: null,
     resetFlow: () => { st.flow = -1; st.asked = null; st.flowing = false; st.phase = -1; pu.uPack.value = 1; pu.uVerdict.value = 0; },
     request: (ok) => { st.asked = ok; st.flowing = false; },
@@ -629,6 +633,7 @@ export function createScene(canvas, { initialShape, reduced }) {
       corner.set(rx, ct * yy - sn * rz, sn * yy + ct * rz).multiplyScalar(pu.uGrow.value).add(CENTER).project(camera);
       return { x: (corner.x * .5 + .5) * W, y: (-corner.y * .5 + .5) * H };
     }),
+    setClicks: (v, from) => { st.clicks = v; if (from !== undefined) pu.uClicks.value = from; },
     onNear: null,
     setNear: (on, make) => { near.on = on; resetNear(); if (on) api.setCustom('nearby', make); },
     lookAround: () => { resetNear(); near.look = 0; },

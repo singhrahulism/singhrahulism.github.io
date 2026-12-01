@@ -34,3 +34,44 @@ export function buildSlabs(n, ad) {
   }
   return { pos, col };
 }
+
+export const CROWD = 100;
+export const effect = (w) => (Math.abs(w) < 0.09 ? '' : w > 0 ? 'Helps' : 'Hurts');
+export function buildCrowd(n, ad) {
+  const pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), tag = new Uint8Array(n), TAU = Math.PI * 2, G = -1;
+  let seed = 23, at = 0;
+  const R = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const S = () => R() * 2 - 1;
+  const put = (x, y, z, c, id = 0) => {
+    pos.set([x, y, z], at * 3); tag[at] = id;
+    col.set([0, 1, 2].map((k) => Math.sqrt(Math.min(1, c[k])) * 255).concat(255), at * 4); at++;
+  };
+  const seats = Array.from({ length: CROWD }, (_, i) => i);
+  for (let i = CROWD - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [seats[i], seats[j]] = [seats[j], seats[i]]; }
+  const people = Math.floor(n * 0.62), idle = [0.15, 0.165, 0.165];
+  while (at < people) {
+    const k = at % CROWD, row = (k / 10) | 0, x = ((k % 10) - 4.5) * 0.43 + (row % 2 ? 0.107 : -0.107), z = -0.85 + row * 0.35, t = R() * TAU, head = R() < 0.36;
+    if (head) { const v = S(), q = Math.sqrt(1 - v * v); put(x + Math.cos(t) * q * 0.078, G + 0.335 + v * 0.078, z + Math.sin(t) * q * 0.078, idle, CROWD + seats[k]); }
+    else { const h = R(), r = 0.115 - 0.065 * h; put(x + Math.cos(t) * r, G + h * 0.27, z + Math.sin(t) * r, idle, CROWD + seats[k]); }
+  }
+  const [hw, hh] = [[0.5, 0.86], [0.78, 0.8], [1.36, 0.8]][ad.device], cy = G + 1.5, Z = -1.5;
+  const tone = [[0.16, 0.08, 0.3], [0.3, 0.16, 0.05], [0.05, 0.16, 0.28], [0.2, 0.2, 0.2]][ad.category], light = [0.8, 1.1, 0.75, 0.42][ad.hour];
+  const frame = [0.05, 0.052, 0.056], glow = [0.06, 0.78, 0.46], dull = [0.09, 0.2, 0.15], adY = [0.52, 0, -0.52][ad.position], loaded = [1, 0.72, 0.36][ad.network];
+  while (at < n) {
+    const p = R();
+    if (p < 0.16) {
+      const t = R() * TAU, side = R() < hh / (hh + hw), s = R() < 0.5 ? -1 : 1, d = [Math.cos(t) * 0.045, Math.sin(t) * 0.045];
+      side ? put(s * hw + d[0], cy + S() * hh, Z + d[1], frame) : put(S() * hw, cy + s * hh + d[0], Z + d[1], frame);
+    } else if (p < 0.2) {
+      if (ad.device === 2) R() < 0.5 ? put(S() * 0.09, G + R() * 0.68, Z - 0.05 + S() * 0.04, frame) : put(S() * 0.45, G + R() * 0.04, Z + S() * 0.16, frame);
+      else put(S() * 0.3, G + R() * 0.62, Z - 0.1 + S() * 0.04, frame);
+    } else if (p < 0.5) {
+      const u = S(), v = S(), edge = Math.abs(u) > 0.94 || Math.abs(v) > 0.86;
+      put(u * hw * 0.82, cy + adY * hh * 1.02 + v * hh * 0.2, Z + 0.07, edge || (u + 1) / 2 < loaded ? glow : dull);
+    } else {
+      const u = S(), v = S(), line = ((v + 1) * 9) % 1 < 0.34 && Math.abs(u) < 0.82 && Math.abs(v) < 0.88;
+      put(u * hw, cy + v * hh, Z, tone.map((q) => (line ? q * 2.2 + 0.1 : q * 0.75) * light));
+    }
+  }
+  return { pos, col, tag };
+}
