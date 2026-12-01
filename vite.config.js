@@ -9,6 +9,6 @@ const plain = `<style>html, body { overflow: auto; } .boot { display: none; } .p
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
   const raw = env.SITE_URL || env.VERCEL_PROJECT_PRODUCTION_URL || env.URL || env.CF_PAGES_URL || '';
-  const base = /^(https?:\/\/)?[\w.-]+(:\d+)?\/?$/.test(raw) ? (raw.startsWith('http') ? raw : `https://${raw}`).replace(/\/$/, '') : '';
+  const base = /^(https?:\/\/)?[\w.-]+(:\d+)?(\/[\w.-]+)*\/?$/.test(raw) ? (raw.startsWith('http') ? raw : `https://${raw}`).replace(/\/$/, '') : '';
   return { build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] } } } }, plugins: [{ name: 'site-url', transformIndexHtml: { order: 'pre', handler: (html) => fill(html).replaceAll('__SITE_URL__', base).replace('__PLAIN__', () => plain).replace('</head>', base ? `  <link rel="canonical" href="${base}/" />\n  <meta property="og:url" content="${base}/" />\n</head>` : '</head>') } }] };
 });
