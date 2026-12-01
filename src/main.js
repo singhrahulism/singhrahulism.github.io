@@ -132,8 +132,9 @@ $('#app').innerHTML = `
   <p class="chips"><span data-p="type"></span><span data-p="year"></span></p>
   <h2 id="panel-title" data-p="title"></h2>
   <p class="sum" data-p="summary"></p>
+  <div class="story" data-p="story"></div>
   <dl data-p="facts"></dl>
-  <a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a>
+  <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a></div>
 </dialog>
 
 <div class="gate">
@@ -370,13 +371,23 @@ addEventListener('popstate', () => {
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
 });
 
+function storyHtml({ numbers, problem, did, result, chart }) {
+  const top = chart && Math.max(...chart.rows.map((r) => r[1]));
+  return `<ul class="nums">${numbers.map(([v, t]) => `<li><b>${esc(v)}</b><span>${esc(t)}</span></li>`).join('')}</ul>
+    <h3>The problem</h3><p>${esc(problem)}</p>
+    <h3>What I did</h3><ol>${did.map(([t, x]) => `<li><b>${esc(t)}</b>${esc(x)}</li>`).join('')}</ol>
+    ${chart ? `<h3>${esc(chart.title)}</h3><table class="bars"><tbody>${chart.rows.map(([k, n, t], i) => `<tr style="--w:${((n / top) * 100).toFixed(1)}%;--d:${i * 70}ms"><th scope="row">${esc(k)}</th><td>${esc(t)}<i aria-hidden="true"></i></td><td>${n}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h3>The result</h3><p>${esc(result)}</p>`;
+}
 function openPanel() {
   const p = projects[index];
-  for (const k of ['type', 'year', 'title', 'summary']) { const el = $(`[data-p="${k}"]`); el.textContent = p[k]; el.hidden = !p[k]; }
+  for (const k of ['type', 'year', 'title', 'summary']) { const el = $(`[data-p="${k}"]`); el.textContent = (k === 'summary' && p.story?.lead) || p[k]; el.hidden = !p[k]; }
+  $('[data-p="story"]').hidden = !p.story; $('[data-p="story"]').innerHTML = p.story ? storyHtml(p.story) : '';
+  const t = $('[data-try]'); t.hidden = !(p.demo && scene); t.textContent = $('.make').textContent;
   $('[data-p="facts"]').innerHTML = [['Role', p.role ? [p.role] : []], ['Stack', p.stack]].filter(([, v]) => v.length)
     .map(([k, v]) => `<dt>${k}:</dt><dd>${v.map((s) => `<span>${esc(s)}</span>`).join('')}</dd>`).join('');
   const a = $('[data-p="url"]'); a.hidden = !p.url; if (p.url) a.href = p.url;
-  panel.showModal();
+  panel.showModal(); panel.scrollTop = 0;
 }
 panel.addEventListener('click', (e) => { if (e.target === panel) panel.close(); });
 
@@ -409,6 +420,7 @@ document.addEventListener('click', async (e) => {
   else if ('more' in d) about.scrollTo({ top: about.clientHeight * 0.85, behavior: reduced ? 'auto' : 'smooth' });
   else if ('open' in d) openPanel();
   else if ('close' in d) panel.close();
+  else if ('try' in d) { panel.close(); setStudio(true); }
   else if ('copy' in d) {
     const n = $('[data-copied]');
     try { await navigator.clipboard.writeText(site.email); n.textContent = 'Copied'; } catch { location.href = `mailto:${site.email}`; }

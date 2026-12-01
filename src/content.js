@@ -30,9 +30,25 @@ export const site = {
 };
 
 export const projects = [
-  { title: 'Neary', type: 'Mobile app', year: '2026', shape: 'pin', demo: 'nearby', color: '#4ade50', role: 'Founding Engineer', stack: ['React Native', 'TypeScript'],
+  { title: 'Neary', type: 'Mobile app', year: '2026', shape: 'pin', demo: 'nearby', color: '#4ade50', role: 'Founding Engineer', stack: ['React Native, Expo', 'TypeScript', 'TanStack Query, Zustand'],
     summary: 'A cross-platform mobile app, live on Google Play. I own its architecture, development and technical direction, and improved performance by 40% while cutting bugs by 35%.',
-    url: 'https://play.google.com/store/apps/details?id=com.nearyindia.app&hl=en_IN' },
+    url: 'https://play.google.com/store/apps/details?id=com.nearyindia.app&hl=en_IN',
+    story: {
+      lead: 'An app that helps people meet others nearby, in real life.',
+      numbers: [['6', 'months to version 1.0'], ['37', 'screens'], ['97%', 'of commits are mine']],
+      problem: 'Neary began as a website inside an app shell. That was a quick way to start, but an app about meeting people around you has to feel fast and natural on a phone.',
+      did: [
+        ['Started again', 'In July I replaced the shell with a native app, using one codebase for Android and iOS.'],
+        ['Drew the map myself', 'It uses no map service. It is built from scratch around privacy, so people see a rough distance and never an exact spot.'],
+        ['Built the rest', 'Sign-in, onboarding, feed, chat, notifications and payments.'],
+        ['Made releases safer', 'Separate test and live versions, crash reports, and updates that skip the app store wait.'],
+      ],
+      result: 'Version 1.0 arrived in November 2026, and the app is live on Google Play. Along the way, performance improved by 40% and bugs fell by 35%.',
+      chart: {
+        title: 'Commits per month, 2026',
+        rows: [['May', 4, 'First commit'], ['Jun', 3, 'Connecting the website to the phone'], ['Jul', 46, 'Starting again, native'], ['Aug', 59, 'Payments, plans and chat'], ['Sep', 86, 'Updates over the air'], ['Oct', 171, 'Links that open in the app'], ['Nov', 167, 'Version 1.0']],
+      },
+    } },
   { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', demo: 'exchange', color: '#4cc9f0', role: '', stack: ['RAG', 'Vector search'],
     summary: 'A decentralized data exchange platform with secure login, proposal negotiation and agreements. I added chat for each proposal and tried out RAG with vector search to help match proposals.', url: '' },
   { title: 'Object Detection', type: 'Computer vision', year: '', shape: 'hourglass', demo: 'fog', color: '#ffd23f', role: '', stack: ['PyTorch', 'Deformable DETR', 'Grounding DINO'],
