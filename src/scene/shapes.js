@@ -31,12 +31,6 @@ export const shapes = {
     const s = Math.floor(R() * 7) / 7 * TAU + t * 5 + (R() - 0.5) * 0.55, r = 0.31 + R() * 0.02;
     return p.map((v, k) => v + (N[k] * Math.cos(s) + B[k] * Math.sin(s)) * r);
   }),
-  nautilus: (n) => build(n, () => {
-    const t = Math.pow(R(), 0.55) * 2.6 * TAU, g = Math.exp(0.158 * (t - 2.6 * TAU));
-    const chamber = R() < 0.35; const tt = chamber ? Math.round(t / 0.36) * 0.36 : t;
-    const a = R() * TAU, r = (chamber ? Math.sqrt(R()) : 1) * 0.62 * g, c = 1.28 * g + r * Math.cos(a);
-    return [c * Math.cos(tt) + 0.25, c * Math.sin(tt) + 0.2, r * Math.sin(a) * 1.35];
-  }),
   hourglass: (n) => build(n, () => {
     const y = (R() * 2 - 1) * 1.85;
     if (R() < 0.12) { const a = R() * TAU, r = Math.sqrt(R()) * 0.35; return [Math.cos(a)*r, y, Math.sin(a)*r]; }
@@ -61,11 +55,5 @@ export const shapes = {
     const a = R() * TAU, y = R() * 2 - 1, q = Math.sqrt(1 - y * y);
     if (R() < 0.45) return [Math.cos(a) * q * 0.78, y * 0.92 + 0.95, Math.sin(a) * q * 0.82];
     const h = Math.abs(y); return [Math.cos(a) * q * 1.6, h * 1.3 - 1.36, Math.sin(a) * q * 0.85];
-  }),
-  galaxy: (n) => build(n, () => {
-    if (R() < 0.16) { const r = Math.pow(R(), 1.6) * 0.7, a = R()*TAU, u = R()*2-1, q = Math.sqrt(1-u*u); return [r*q*Math.cos(a), r*u*0.7, r*q*Math.sin(a)]; }
-    const r = 0.25 + Math.pow(R(), 0.8) * 2.9, arm = Math.floor(R() * 3) / 3 * TAU;
-    const g = (R()+R()+R()-1.5), a = arm + Math.log(r + 0.4) * 2.6 + g * 0.5;
-    return [Math.cos(a)*r, (R()+R()-1) * 0.16 * Math.exp(-r*0.3), Math.sin(a)*r];
   }),
 };
