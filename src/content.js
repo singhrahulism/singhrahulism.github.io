@@ -74,6 +74,24 @@ export const projects = [
     summary: 'Fine-tuned Deformable DETR on Foggy Cityscapes, starting from a 17.6% mAP baseline. Full fine-tuning cut training loss by 17% over 25 epochs, beating encoder-only and decoder-only tuning.', url: '' },
   { title: 'CTR Prediction', type: 'Machine learning', year: '', shape: 'slabs', demo: 'clicks', color: '#43aa8b', role: '', stack: ['scikit-learn'],
     summary: 'A click-through rate prediction pipeline on 40M+ ad impressions, covering feature hashing, training and batch inference. It reached a ROC-AUC of 0.725.', url: '' },
-  { title: 'SVG Avatar', type: 'NPM package', year: '', shape: 'avatar', demo: 'avatar', color: '#cb3837', role: '', stack: ['React Native', 'NPM'],
-    summary: 'A React Native package for customizable SVG avatars that simplifies avatar rendering in mobile apps. Published on NPM with 1K+ downloads.', url: 'https://www.npmjs.com/package/rn-svg-avatar' },
+  { title: 'SVG Avatar', type: 'NPM package', year: '2024', shape: 'avatar', demo: 'avatar', color: '#cb3837', role: 'Author', stack: ['React Native', 'TypeScript', 'react-native-svg'],
+    summary: 'A React Native package for customizable SVG avatars that simplifies avatar rendering in mobile apps. Published on NPM with 1K+ downloads.', url: 'https://www.npmjs.com/package/rn-svg-avatar',
+    story: {
+      lead: 'A React Native package that gives every user a face, without asking them for a photo.',
+      numbers: [['1.6K', 'downloads on npm'], ['24', 'swappable parts'], ['1', 'word makes a face']],
+      problem: 'I wanted custom avatars in an app and found it hard to add them. They also had to be predictable: the same person should get the same face every time, on every device.',
+      did: [
+        ['Brought it to mobile', 'The drawings and helper functions come from react-nice-avatar by dapi-labs, made for the web. I rebuilt them as React Native components.'],
+        ['Kept faces predictable', 'Give it any text, such as a username. The text becomes a number, and the number picks every part. No images to store and nothing to look up.'],
+        ['Kept it flexible', 'Hair, hats, glasses, eyes, shirts, colors, shape and size can all be chosen by hand.'],
+        ['Published it', 'Open source under the MIT license, on npm since March 2024.'],
+      ],
+      example: {
+        title: 'One word, one face',
+        rows: [['config="rahul"', 'SAME', 'Pink thick hair, purple hoody'], ['config="neary"', 'SAME', 'Brown beanie, round glasses, blue hoody'], ['config="hello"', 'SAME', 'Black turban, square glasses, pink tee'], ['no config', 'RANDOM', 'A new face every time']],
+        note: 'Real results from version 1.0.4. Each word gave the same face 500 times out of 500.',
+      },
+      chart: { title: 'Downloads per year', rows: [['2024', 417, 'First release'], ['2025', 235, ''], ['2026', 963, 'Up to 1 December']] },
+      result: 'Adding an avatar takes one line. The package has passed 1,600 downloads, and 2026 is its biggest year so far.',
+    } },
 ];
