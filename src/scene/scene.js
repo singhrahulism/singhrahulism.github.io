@@ -145,7 +145,7 @@ export function createScene(canvas, { initialShape, reduced, opening = 'moon' })
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
   renderer.setClearColor(0x020405);
-  let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+  let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
@@ -520,7 +520,7 @@ export function createScene(canvas, { initialShape, reduced, opening = 'moon' })
     camera.aspect = W / H; camera.fov = W < H ? 52 : 40; camera.updateProjectionMatrix();
     uScale.value = (H * dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   }
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', () => { resize(); if (drawn && paused()) run(); }); resize();
 
   function applyOffset() {
     const a = st.about, s = st.studio, portrait = W < 768 || W < H;
@@ -528,15 +528,27 @@ export function createScene(canvas, { initialShape, reduced, opening = 'moon' })
     else camera.setViewOffset(W, H, portrait ? 0 : W * (0.22 * a + 0.09 * s), portrait ? H * (0.2 * a + 0.145 * s) : 0, W, H);
   }
 
-  const clock = { last: performance.now(), t: 0 }; let slow = 0, frames = 0, paused = false, raf = 0, drawn = false;
-  const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { clock.last = t; drawn = true; frame(t); }); };
-  function frame(now) {
+  const clock = { last: performance.now(), t: 0 }; let slow = 0, frames = 0, raf = 0, drawn = false, covered = false, away = false, awake = 0, wasBusy = false;
+  // the GPU rests when nothing needs it: full speed while something moves, 30 fps when idle, nothing when hidden
+  const paused = () => covered || away;
+  const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame((t) => { clock.last = t; drawn = true; wasBusy = false; frame(t, true); }); };
+  const rest = (change) => { const was = paused(); change(); if (was && !paused()) run(); else if (!was && paused() && drawn) cancelAnimationFrame(raf); };
+  const wake = () => { awake = performance.now() + 1200; if (away) rest(() => { away = false; }); };
+  for (const t of ['pointermove', 'pointerdown', 'touchstart', 'touchmove', 'wheel', 'keydown', 'focus', 'pageshow']) addEventListener(t, wake, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  if (matchMedia('(hover: hover)').matches) addEventListener('blur', () => rest(() => { away = true; }));
+  const busy = (now) => now < awake || morphing || st.grab || st.hold > 0 || st.studio > 0 || Math.abs(st.vel) > 0.3 || st.kick > 0.02
+    || (st.entered && (st.reveal < 1 || pu.uFace.value > 0)) || st.about !== st.aboutTarget || (pu.uPort.value > 0 && pu.uPort.value < 1);
+  function frame(now, force = false) {
+    const full = busy(now);
+    if (!force && now - clock.last < (full ? 12 : 30)) { raf = requestAnimationFrame(frame); return; }
     const raw = (now - clock.last) / 1000; clock.last = now;
     const dt = Math.min(raw, 0.05); clock.t += dt; u.uTime.value = clock.t;
-    if (document.visibilityState === 'visible' && raw < 0.3 && ++frames > 90) {
+    if (full && wasBusy && raw < 0.3 && ++frames > 90) {
       slow = lerp(slow, raw, 0.04);
-      if (slow > 0.027 && dpr > 0.8) { dpr = Math.max(0.75, dpr * 0.82); slow = 0; frames = 0; resize(); }
+      if (slow > 0.0215 && dpr > 0.8) { dpr = Math.max(0.75, dpr * 0.82); slow = 0; frames = 0; resize(); }
     }
+    wasBusy = full;
 
     st.reveal = st.entered ? Math.min(1, st.reveal + dt * 0.5) : damp(st.reveal, st.revealTarget, 6, dt);
     st.about = damp(st.about, st.aboutTarget, 2.6, dt); if (Math.abs(st.about - st.aboutTarget) < 0.0005) st.about = st.aboutTarget;
@@ -635,14 +647,14 @@ export function createScene(canvas, { initialShape, reduced, opening = 'moon' })
     }
     composer.render(dt);
     api.onFrame?.();
-    if (!paused) raf = requestAnimationFrame(frame);
+    if (!paused()) raf = requestAnimationFrame(frame);
   }
 
   const api = {
     onFrame: null,
     setAccent: (hex, isDefault) => { target = palette(hex, isDefault); },
     start: run,
-    setPaused: (on) => { if (paused === on) return; paused = on; if (!on) run(); else if (drawn) cancelAnimationFrame(raf); },
+    setPaused: (on) => rest(() => { covered = on; }),
     setHold: (v) => { st.hold = v; st.revealTarget = v * 0.6; },
     enter: (instant) => { st.entered = true; if (instant) { pu.uFace.value = 0; st.reveal = 0.5; } },
     setProject: (key) => { setShape(key); st.kick = 1; },

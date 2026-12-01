@@ -11,6 +11,10 @@ export const site = {
   subtitle: 'I build apps, websites and the systems behind them, from the first idea to launch.',
   email: 'singhrahulism@gmail.com',
   resume: 'resume.pdf',
+  asks: [
+    { label: 'Hiring', items: ['What do you do now?', 'Where have you worked?', 'What was the impact at Neary?', 'Have you won any awards?', 'How do I contact you?'] },
+    { label: 'Technical', items: ['What is your tech stack?', 'How does Neary protect privacy?', 'What is CEQL?', 'What were the results of Object Detection?', 'How does feature hashing work?'] },
+  ],
   socials: [
     { label: 'LinkedIn', handle: 'singhrahulism', url: 'https://linkedin.com/in/singhrahulism' },
     { label: 'GitHub', handle: 'singhrahulism', url: 'https://github.com/singhrahulism' },
@@ -59,7 +63,7 @@ export const projects = [
       numbers: [['100%', 'of the CEQL engine is mine'], ['53%', 'of all backend code'], ['123', 'commits in a year']],
       problem: 'Once a company hands over a file, it loses control of it. Agreements say who may use which data, and when, but a document cannot stop anyone. Something has to check every single request.',
       did: [
-        ['Built CEQL, the part I am proudest of', 'A small query language that can only read. It allows choosing columns and exact matches, and nothing else, so each request can be fully checked.'],
+        ['Built CEQL, the part I am proudest of', 'Compliance-Enforced Query Language is a term I coined, and it is now used in a thesis. It is a small, read-only query language. It allows choosing columns and exact matches, and nothing else, so each request can be fully checked.'],
         ['Made the decision engine', 'It checks who is asking, the day, the time, the dates and every column. It reports every broken rule at once, so people can fix their request in one go.'],
         ['Kept data out of the middle', 'An approved request is encrypted for the owner and signed by the exchange. The data itself never passes through it.'],
         ['Left a trail', 'Every decision goes into a tamper-evident log.'],

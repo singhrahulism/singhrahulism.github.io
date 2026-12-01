@@ -7,6 +7,8 @@ import { createScene, faceHeight } from './scene/scene.js';
 import { createDust } from './scene/dust.js';
 import { createSound } from './sound.js';
 import { quickHash, quickHtml } from './quick.js';
+import { answer, askHtml, replyHtml } from './ask.js';
+import './ask.css';
 import { objects } from './demos/street.js';
 import { features, firstAd, bestAd, shuffleAd, weight, effect, rate, buildCrowd } from './demos/clicks.js';
 import { asks, firstAsk, broken, clauses, CHUNKS, buildExchange } from './demos/exchange.js';
@@ -28,7 +30,7 @@ $('#app').innerHTML = `
 <div class="hud" inert>
   <header class="top">
     <nav aria-label="Main"><span class="dim">[ Nav ]</span>
-      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a></nav>
+      <button data-view="work">Work</button><button data-view="about">About</button><a href="${quickHash}">Quick view</a>${site.asks?.length ? '<button data-bird>Ask</button>' : ''}</nav>
     <div class="index"><span class="dim">[ Index ]</span><ol>
       ${projects.map((p, i) => `<li><button data-go="${i}">${esc(p.title)}</button></li>`).join('')}</ol></div>
     <p class="tag">${esc(site.name)}${site.tagline ? `<br><span class="dim">${esc(site.tagline)}</span>` : ''}</p>
@@ -140,6 +142,8 @@ $('#app').innerHTML = `
   <div class="ends"><button class="box go" data-try></button><a class="box" data-p="url" target="_blank" rel="noopener">Visit project ↗</a><button class="box" data-share>Copy link</button></div>
 </dialog>
 
+<dialog class="talk" aria-label="Ask the pigeon">${site.asks?.length ? askHtml() : ''}</dialog>
+
 <dialog class="sheet" aria-label="Quick view">${quickHtml()}</dialog>
 
 <div class="gate">
@@ -153,7 +157,7 @@ $('#app').innerHTML = `
   <button class="snd" data-sound></button>
 </div>`;
 
-const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel'), sheet = $('.sheet');
+const hud = $('.hud'), gate = $('.gate'), label = $('.label'), about = $('.about'), panel = $('.panel'), sheet = $('.sheet'), talk = $('.talk');
 const start = route();
 let index = start.index ?? 0, view = 'work', entered = false;
 
@@ -378,7 +382,7 @@ if (!reduced) (window.requestIdleCallback ?? setTimeout)(() => { try { dust = cr
 const quickLink = () => $(entered ? `nav a[href="${quickHash}"]` : '.gate .quick');
 function syncQuick(animate = true) {
   const on = location.hash.toLowerCase() === quickHash, page = $('.page', sheet);
-  if (on && !sheet.open) { held = false; if (panel.open) panel.close(); sheet.showModal(); sheet.scrollTop = 0; if (animate) dust?.open(sheet, page, quickLink()); }
+  if (on && !sheet.open) { held = false; if (panel.open) panel.close(); if (talk.open) talk.close(); sheet.showModal(); sheet.scrollTop = 0; if (animate) dust?.open(sheet, page, quickLink()); }
   else if (!on && sheet.open) { dust?.close(page, toSculpture ? null : quickLink(), document.body); toSculpture = false; sheet.close(); }
   scene?.setPaused(on);
   return on;
@@ -393,13 +397,23 @@ for (const a of $$('.see', sheet)) a.addEventListener('click', () => { toSculptu
 sheet.addEventListener('scroll', () => { if (sheet.scrollTop) dust?.stop(); });
 addEventListener('resize', () => dust?.stop());
 sheet.addEventListener('cancel', (e) => { e.preventDefault(); leaveQuick(); });
-for (const t of ['keydown', 'keyup', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchend']) addEventListener(t, (e) => { if (sheet.open) e.stopImmediatePropagation(); }, { capture: true, passive: true });
+for (const t of ['keydown', 'keyup', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'touchend']) addEventListener(t, (e) => { if (sheet.open || talk.open) e.stopImmediatePropagation(); }, { capture: true, passive: true });
 addEventListener('popstate', () => {
+  if (talk.open) talk.close();
   if (syncQuick()) return;
   const r = route();
   if (entered) { if (panel.open) panel.close(); navigate(r.view, r.view === 'about' ? index : r.index ?? (location.hash ? index : 0), null); }
   else if (r.deep) { if (r.index !== undefined && r.index !== index) { index = r.index; scene?.setProject(projects[index].shape); } enter(true); }
 });
+
+function askPigeon(question) {
+  const a = answer(question); if (!a) return;
+  const out = $('.reply', talk); out.innerHTML = replyHtml(question, a); out.scrollTop = 0; sound.tick(question.length);
+  const bird = $('.bird img', talk); bird.classList.remove('nod'); void bird.offsetWidth; bird.classList.add('nod');
+}
+function openTalk() { $('.reply', talk).replaceChildren(); $('form', talk).reset(); talk.showModal(); if (matchMedia('(hover: hover)').matches) $('input', talk).focus(); }
+$('form', talk)?.addEventListener('submit', (e) => { e.preventDefault(); const box = $('input', talk); askPigeon(box.value.trim()); box.value = ''; });
+talk.addEventListener('click', (e) => { if (e.target === talk) talk.close(); });
 
 function openPanel() {
   const p = projects[index];
@@ -436,6 +450,9 @@ document.addEventListener('click', async (e) => {
     unname(); avatar = { ...avatar, [d.opt]: d.val }; if (d.opt === 'hairStyle') avatar.hatStyle = 'none';
     sound.tick([...b.parentNode.children].indexOf(b)); return paintAvatar();
   }
+  if ('bird' in d) return openTalk();
+  if ('hush' in d) return talk.close();
+  if ('tip' in d) return askPigeon(b.textContent);
   if (d.view) setView(d.view);
   else if (d.go) go(+d.go);
   else if (d.step) go(index + +d.step);
