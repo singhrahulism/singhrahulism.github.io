@@ -25,7 +25,7 @@ export const site = {
     { label: 'Frameworks', items: ['React, React Native, Expo', 'Redux Toolkit', 'PyTorch, scikit-learn'] },
     { label: 'Backend', items: ['Node.js, REST APIs', 'Firebase'] },
     { label: 'AI tools', items: ['LLM APIs, RAG, Vector Search', 'Copilot, Cursor, Claude Code'] },
-    { label: 'Award', items: ['Departmental Award for Best Software Project, IIT Delhi'] },
+    { label: 'Award', items: ['Departmental Award for Best Software Project, IIT Delhi, 2026 (Data Exchange)'] },
   ],
 };
 
@@ -49,8 +49,27 @@ export const projects = [
         rows: [['May', 4, 'First commit'], ['Jun', 3, 'Connecting the website to the phone'], ['Jul', 46, 'Starting again, native'], ['Aug', 59, 'Payments, plans and chat'], ['Sep', 86, 'Updates over the air'], ['Oct', 171, 'Links that open in the app'], ['Nov', 167, 'Version 1.0']],
       },
     } },
-  { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', demo: 'exchange', color: '#4cc9f0', role: '', stack: ['RAG', 'Vector search'],
-    summary: 'A decentralized data exchange platform with secure login, proposal negotiation and agreements. I added chat for each proposal and tried out RAG with vector search to help match proposals.', url: '' },
+  { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', demo: 'exchange', color: '#4cc9f0', role: 'Backend, largest contributor', stack: ['Node.js, Express', 'TypeScript, TypeORM', 'MySQL, immudb, Docker', 'RAG, vector search'],
+    summary: 'A decentralized data exchange platform with secure login, proposal negotiation and agreements. I wrote most of the backend, including CEQL, the engine that decides who may see what.', url: '',
+    story: {
+      award: ['Best Software Project', 'Departmental award, IIT Delhi, 2026'],
+      lead: 'A platform where organizations share data under agreements, and every request is checked against them.',
+      numbers: [['100%', 'of the CEQL engine is mine'], ['53%', 'of all backend code'], ['123', 'commits in a year']],
+      problem: 'Once a company hands over a file, it loses control of it. Agreements say who may use which data, and when, but a document cannot stop anyone. Something has to check every single request.',
+      did: [
+        ['Built CEQL, the part I am proudest of', 'A small query language that can only read. It allows choosing columns and exact matches, and nothing else, so each request can be fully checked.'],
+        ['Made the decision engine', 'It checks who is asking, the day, the time, the dates and every column. It reports every broken rule at once, so people can fix their request in one go.'],
+        ['Kept data out of the middle', 'An approved request is encrypted for the owner and signed by the exchange. The data itself never passes through it.'],
+        ['Left a trail', 'Every decision goes into a tamper-evident log.'],
+        ['Worked as a team', 'Others built parts such as permissions, invitations and the provider side. I also built proposal chat, and tried RAG to match proposals.'],
+      ],
+      example: {
+        title: 'How it answers',
+        rows: [['SELECT team, start_date', 'ALLOW', 'Every column is in the agreement'], ['SELECT team, salary', 'DENY', "Column 'salary' not allowed by agreement"], ['DELETE FROM staff', 'DENY', 'Query must be a SELECT statement']],
+        note: 'Example agreement: team and start date only.',
+      },
+      result: 'It won the departmental award for Best Software Project at IIT Delhi in 2026. The engine makes its decisions from the real agreements people sign on the platform. By May 2026 the whole server could be installed with Docker and one script.',
+    } },
   { title: 'Object Detection', type: 'Computer vision', year: '', shape: 'hourglass', demo: 'fog', color: '#ffd23f', role: '', stack: ['PyTorch', 'Deformable DETR', 'Grounding DINO'],
     summary: 'Fine-tuned Deformable DETR on Foggy Cityscapes, starting from a 17.6% mAP baseline. Full fine-tuning cut training loss by 17% over 25 epochs, beating encoder-only and decoder-only tuning.', url: '' },
   { title: 'CTR Prediction', type: 'Machine learning', year: '', shape: 'slabs', demo: 'clicks', color: '#43aa8b', role: '', stack: ['scikit-learn'],
