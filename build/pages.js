@@ -28,7 +28,7 @@ nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 2
 h1 { font-size: 48px; font-weight: 300; line-height: 1.1; } .meta { color: var(--ink-3); } .lead { margin-top: 14px; font-size: 21px; line-height: 1.45; } .ends { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 22px 0 32px; } .ends a:first-child { color: var(--accent); }
 ul, ol { list-style: none; padding: 0; } h2, .story h3 { margin: 36px 0 12px; font-size: 20px; font-weight: 500; color: var(--accent); } .story { color: var(--ink-2); } .story ol { display: grid; gap: 16px; } .story li b { display: block; font-weight: 500; color: var(--ink); } .story small { font-size: 15px; color: var(--ink-3); }
 .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 18px 0; border: solid var(--line); border-width: 1px 0; } .story .nums b { font-size: 34px; font-weight: 300; line-height: 1.1; } .nums span { font-size: 15px; }
-.award { margin-bottom: 24px; padding: 14px 16px; border: 1px solid var(--accent); } .award b { display: block; color: var(--ink); }
+.award { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; padding: 14px 16px; border: 1px solid var(--accent); text-decoration: none; } .award img { flex: none; width: 92px; margin: 0; } .award b, .award span span, .award small { display: block; } .award b { color: var(--ink); } .award:hover small { color: var(--accent); }
 .asks { display: grid; gap: 8px; margin-bottom: 8px; } .asks li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; border: 1px solid var(--line); } .asks code, .asks em { font: 400 13px/1.7 var(--mono); color: var(--ink); } .asks span { grid-column: 1 / -1; font-size: 15px; } .asks .yes { color: #6fe08a; } .asks .no { color: #ff6b6b; }
 .bars { width: 100%; border-collapse: collapse; font-size: 15px; } .bars th { width: 56px; text-align: left; font-weight: 400; vertical-align: top; } .bars td { padding-bottom: 11px; } .bars td:last-child { width: 48px; text-align: right; vertical-align: top; } .bars i { display: block; height: 3px; width: var(--w); min-width: 3px; margin-top: 5px; background: var(--accent); }
 @media (max-width: 520px) { h1 { font-size: 38px; } .story .nums b { font-size: 26px; } .nums { gap: 10px; } }`;
@@ -66,7 +66,7 @@ export function projectPage(p, { base, font }) {
     <p class="meta">${[p.type, p.year, p.role].filter(Boolean).map(esc).join(' · ')}</p>
     <p class="lead">${esc(text)}</p>
     <p class="ends"><a href="../#${slug(p)}">See it in 3D →</a>${p.url ? link(p.url, 'Visit project ↗') : ''}</p>
-    ${p.story ? `<div class="story">${storyHtml(p.story)}</div>` : ''}
+    ${p.story ? `<div class="story">${storyHtml(p.story, '../')}</div>` : ''}
     <h2>Stack</h2><p>${p.stack.map(esc).join(', ')}</p>
   </main>
   <footer><h2>More projects</h2><ul>${projects.filter((x) => x !== p).map((x) => `<li>${link(`../${slug(x)}/`, x.title)}</li>`).join('')}</ul></footer>

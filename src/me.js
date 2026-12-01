@@ -58,7 +58,7 @@ export const projects = [
   { title: 'Data Exchange', type: 'Decentralized platform', year: '2025 - 2026', shape: 'knot', demo: 'exchange', color: '#4cc9f0', role: 'Backend, largest contributor', stack: ['Node.js, Express', 'TypeScript, TypeORM', 'MySQL, immudb, Docker', 'RAG, vector search'],
     summary: 'A decentralized data exchange platform with secure login, proposal negotiation and agreements. I wrote most of the backend, including CEQL, the engine that decides who may see what.', url: '',
     story: {
-      award: ['Best Software Project', 'Departmental award, IIT Delhi, 2026'],
+      award: ['Best Software Project', 'Suresh Chandra Memorial Award, IIT Delhi, 2026', 'suresh_chandra_award_iit_delhi.jpeg', 551, 800],
       lead: 'A platform where organizations share data under agreements, and every request is checked against them.',
       numbers: [['100%', 'of the CEQL engine is mine'], ['53%', 'of all backend code'], ['123', 'commits in a year']],
       problem: 'Once a company hands over a file, it loses control of it. Agreements say who may use which data, and when, but a document cannot stop anyone. Something has to check every single request.',

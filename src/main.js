@@ -418,7 +418,7 @@ talk.addEventListener('click', (e) => { if (e.target === talk) talk.close(); });
 function openPanel() {
   const p = projects[index];
   for (const k of ['type', 'year', 'title', 'summary']) { const el = $(`[data-p="${k}"]`); el.textContent = (k === 'summary' && p.story?.lead) || p[k]; el.hidden = !p[k]; }
-  $('[data-p="story"]').hidden = !p.story; $('[data-p="story"]').innerHTML = p.story ? storyHtml(p.story) : '';
+  $('[data-p="story"]').hidden = !p.story; $('[data-p="story"]').innerHTML = p.story ? storyHtml(p.story, import.meta.env.BASE_URL) : '';
   const t = $('[data-try]'); t.hidden = !(p.demo && scene); t.textContent = $('.make').textContent;
   $('[data-p="facts"]').innerHTML = [['Role', p.role ? [p.role] : []], ['Stack', p.stack]].filter(([, v]) => v.length)
     .map(([k, v]) => `<dt>${k}:</dt><dd>${v.map((s) => `<span>${esc(s)}</span>`).join('')}</dd>`).join('');
