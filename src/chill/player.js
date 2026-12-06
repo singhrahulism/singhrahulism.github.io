@@ -13,6 +13,7 @@ export const playerHtml = () => `<section class="player" aria-label="Music playe
       <div class="keys"><button data-skip="-1" aria-label="Previous track">‹‹</button><button data-play aria-label="Play">▶︎</button><button data-skip="1" aria-label="Next track">››</button></div>
       <div class="seek"><input type="range" data-seek min="0" max="1000" value="0" aria-label="Position" disabled><span data-time>0:00</span></div>
       <div class="mix">${slider('volume', 'Music volume', 'Music')}${slider('scene', 'Scene volume', 'Scene')}</div>
+      <p class="credit dim" data-credit hidden></p>
       <button class="chip yours" data-yours aria-expanded="false">+ Your music</button>
       <div class="shelf" hidden>
         <form class="paste"><input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link" aria-label="YouTube link"><button class="chip">Add</button></form>
@@ -30,6 +31,13 @@ export function createPlayer(nook, sound, tracks) {
   const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   const name = (t) => t?.title || 'YouTube video';
   const here = () => deck?.at ?? pending ?? 0;
+  let credited = null;
+  function showCredit(t) {
+    const credit = $('[data-credit]', box), [by, from] = t?.credit ?? []; if (credited === t) return; credited = t;
+    credit.hidden = !by; if (!by) return;
+    const a = ([text, href]) => Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener' });
+    credit.replaceChildren('Music by ', a(by), ...(from ? [' from ', a(from)] : []));
+  }
 
   function showList() {
     const key = JSON.stringify([here(), tracks.map((t) => [t.id, t.title, t.bad])]); if (key === listed) return; listed = key;
@@ -44,6 +52,7 @@ export function createPlayer(nook, sound, tracks) {
   function show() {
     const paused = !deck || deck.paused, now = deck?.time ?? 0, length = deck?.length ?? 0, t = tracks[here()];
     if (deck && t?.mine && !t.title && deck.title) { t.title = deck.title; saveMine(tracks); }
+    showCredit(t);
     put(song, !t ? 'No music yet' : deck?.failed ? 'This track could not load' : name(t));
     put($('[data-count]', box), [tracks.length > 1 ? `${here() + 1} / ${tracks.length}` : '', t && paused && now < 1 && !deck?.failed ? 'Press play' : ''].filter(Boolean).join(' · '));
     put(play, paused ? '▶︎' : '❚❚'); play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); play.disabled = !t;

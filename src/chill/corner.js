@@ -17,7 +17,7 @@ export function createCorner(nook, sound) {
   const mood = { season: SEASONS[Math.floor(((month + 10) % 12) / 3)], night: hour < 6 || hour >= 18, rain: false };
   const m = { time: 0, year: SEASONS.map((s) => +(s === mood.season)), leaf: LEAF[mood.season], litter: LITTER[mood.season], snow: +(mood.season === 'winter'), night: +mood.night, rain: 0, wind: 0, glow: +mood.night, fireflies: 0, open: 0, season: mood.season };
   let music = null, drift = !reduced, stay = 0, raf = 0, last = 0, closing = null, ringAt = 0, idle = 0, down = null, shown = '', restart = null;
-  const tracks = (site.tunes ?? []).map(([file, title]) => ({ id: youtubeId(file), url: import.meta.env.BASE_URL + file, title })).concat(loadMine()), player = createPlayer(nook, sound, tracks);
+  const tracks = (site.tunes ?? []).map(([file, title, credit]) => ({ id: youtubeId(file), url: import.meta.env.BASE_URL + file, title, credit })).concat(loadMine()), player = createPlayer(nook, sound, tracks);
   const rings = new Float32Array(24).fill(-99);
   const ring = (x, y) => { rings.set([x, y, m.time], ringAt * 3); ringAt = (ringAt + 1) % 8; };
   const life = createLife({ splash: (x, y) => { ring(x, y); music?.sound('splash'); } }), land = createLand(canvas, life);
