@@ -20,7 +20,9 @@ export const site = {
     ['The country mouse or the city mouse. Which one would you rather be?', 'film'],
   ],
   tunes: [
-    ['https://www.youtube.com/watch?v=oJnF5VxTO5g', 'Chill Vibes by EYM'],
+    ['music/music-1.mp3', 'Chill Lofi', [['Marco Conti', 'https://pixabay.com/users/velariomusic-54515099/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=598427'], ['Pixabay', 'https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=598427']]],
+    ['music/music-2.mp3', 'Dreamy Japanese Lofi Anime', [['Youssef Canar', 'https://pixabay.com/users/yulius2tudio-48717654/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438118'], ['Pixabay', 'https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438118']]],
+    ['music/music-3.mp3', 'Blues Lofi', [['Marek Zielinski', 'https://pixabay.com/users/zephiramusic-54643547/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=602637'], ['Pixabay', 'https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=602637']]],
   ],
   askUrl: 'https://reze.singhrahulism.workers.dev',
   asks: [
